@@ -57,7 +57,7 @@ export const OptionsDocument2 = (t) => [
   {
     value: 4,
     imgSrc: PowerPointIcon,
-    label: t("Presentaion"),
+    label: t("Presentation"),
   },
   {
     value: 5,
@@ -72,7 +72,7 @@ export const OptionsDocument2 = (t) => [
   {
     value: 7,
     imgSrc: pdf,
-    label: t("PDFs"),
+    label: t("PDF"),
   },
   {
     value: 8,
@@ -191,7 +191,7 @@ export const OptionsDocument = (t) => [
               width="17px"
             />
             <span className={styles["Option_Document_button"]}>
-              {t("Presentaion")}
+              {t("Presentation")}
             </span>
           </Col>
         </Row>
@@ -269,7 +269,7 @@ export const OptionsDocument = (t) => [
               width="17px"
             />
             <span className={styles["Option_Document_button"]}>
-              {t("PDFs")}
+              {t("PDF")}
             </span>
           </Col>
         </Row>

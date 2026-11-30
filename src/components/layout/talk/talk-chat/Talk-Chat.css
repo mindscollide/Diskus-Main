@@ -166,7 +166,10 @@ body[dir="rtl"] .chat-block {
 }
 
 .chat-inner-content
-  .ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight) {
+  .ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ) {
   width: 300px !important;
   min-width: 300px !important;
 }
@@ -348,9 +351,8 @@ span.triangle-overlay-chat {
   z-index: 9999999999;
   position: absolute;
   padding: 14px;
-  height: 600px;
-  width: 316px;
-  margin-left: -13px !important;
+  height: 93%;
+  width: 100%;
   border-radius: 3px;
   display: block;
   margin-top: 5px;
@@ -961,7 +963,10 @@ body[dir="rtl"] span.securityicon-box {
   left: 15px;
 }
 
-.ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight):has(
+.ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ):has(
     .rc-virtual-list-holder-inner
       .ant-select-item.ant-select-item-option.talk-chat-filter
   ) {
@@ -969,7 +974,10 @@ body[dir="rtl"] span.securityicon-box {
   width: 300px !important;
 }
 body[dir="rtl"]
-  .ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight):has(
+  .ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ):has(
     .rc-virtual-list-holder-inner
       .ant-select-item.ant-select-item-option.talk-chat-filter
   ) {
@@ -1877,14 +1885,13 @@ button.UploadFileButton {
 }
 
 .image-thumbnail {
-    display: block;
-    height: auto;
-    width: 100%;
-    text-align: center;
-    padding: 15px 15px 25px 15px;
-    border: 1px solid #ccc;
-    background: #e1e1e1;
-
+  display: block;
+  height: auto;
+  width: 100%;
+  text-align: center;
+  padding: 15px 15px 25px 15px;
+  border: 1px solid #ccc;
+  background: #e1e1e1;
 }
 
 img.thumbnailImage {
@@ -1934,7 +1941,6 @@ label.image-upload {
   padding: 10px;
   border-radius: 4px;
   display: flex;
-  
 }
 
 .file-uploaded-chat.received {

@@ -2991,5 +2991,13 @@
   "Compliance-standing-report": "Compliance Standing Report",
   "End-of-quarter": "End Of Quarter",
   "Edit-propose-meeting": "Edit Propose Meeting",
-  "File-sent": "File Sent"
+  "File-sent": "File Sent",
+  "Please-select-month": "Please select month",
+  "Monday": "Monday",
+  "Tuesday": "Tuesday",
+  "Wednesday": "Wednesday",
+  "Thursday": "Thursday",
+  "Friday": "Friday",
+  "Saturday": "Saturday",
+  "Sunday": "Sunday"
 }

@@ -2988,5 +2988,13 @@
   "Compliance-standing-report": "تقرير حالة الامتثال",
   "End-of-quarter": "نهاية الربع",
   "Edit-propose-meeting": "تعديل الاجتماع المقترح",
-  "File-sent": "تم إرسال الملف"
+  "File-sent": "تم إرسال الملف",
+  "Please-select-month": "يرجى اختيار الشهر",
+  "Monday": "الاثنين",
+  "Tuesday": "الثلاثاء",
+  "Wednesday": "الأربعاء",
+  "Thursday": "الخميس",
+  "Friday": "الجمعة",
+  "Saturday": "السبت",
+  "Sunday": "الأحد"
 }

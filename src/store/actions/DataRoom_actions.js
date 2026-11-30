@@ -2449,7 +2449,8 @@ const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
               dispatch(
                 getSharedFolderUser_success(
                   response.data.responseResult,
-                  t("No-record-found"),
+                  ""
+                  // t("No-record-found"),
                 ),
               );
               setSharefoldermodal(true);
