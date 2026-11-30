@@ -158,6 +158,7 @@ const initialState = {
   leavePresenterView: null,
   meetingStoppedByPresenter: false,
   presenterStartedFlag: false,
+  presenterStartPending: false,
   presenterParticipantAlreadyInMeetingVideo: false,
   newJoinPresenterParticipant: [],
   leavePresenterParticipant: [],
@@ -1305,6 +1306,8 @@ const videoFeatureReducer = (state = initialState, action) => {
       return {
         ...state,
         Loading: false,
+        // StartPresenterView is in flight: the join-request popup stays hidden until it answers
+        presenterStartPending: true,
       };
     }
 
@@ -1312,6 +1315,7 @@ const videoFeatureReducer = (state = initialState, action) => {
       return {
         ...state,
         Loading: false,
+        presenterStartPending: false,
         presenterViewStart: action.response,
         ResponseMessage: action.message,
         errorSeverity: "success", // Added
@@ -1322,6 +1326,7 @@ const videoFeatureReducer = (state = initialState, action) => {
       return {
         ...state,
         Loading: false,
+        presenterStartPending: false,
         presenterViewStart: null,
         ResponseMessage: action.message,
         errorSeverity: "error", // Added

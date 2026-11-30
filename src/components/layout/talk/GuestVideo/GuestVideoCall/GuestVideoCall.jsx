@@ -14,6 +14,8 @@ import {
   guestEmptySession,
   getGuestMeetingLeaveData,
   hideUnhideSelfMainApi,
+  muteUnMuteSelfMainApi,
+  raiseUnRaisedHandMainApi,
   getGuestPresentationWaitingLeaveData,
   leaveMeetingVideoWaitingRoomGuestMainApi,
   guestHostEmailUpdated,
@@ -47,6 +49,7 @@ import GuestVideoReject from "../GuestVideoReject/GuestVideoReject";
 import {
   participanMuteUnMuteMeeting,
   participantWaitingList,
+  screenShareTriggeredGlobally,
 } from "../../../../../store/actions/VideoFeature_actions";
 import GuestRemoveByHost from "../GuestRemoveByHost/GuestRemoveByHost";
 import VideoCallNotStarteded from "../VIdeoCallNotStarted";
@@ -103,6 +106,12 @@ const GuestVideoCall = () => {
   // The MQTT handler is bound once, so it reads the current screen through a ref
   const guestScreenRef = useRef(guestVideoNavigationData);
   guestScreenRef.current = guestVideoNavigationData;
+  // Outside the call nobody's share can lock the button, so a stale lock never carries into the next call
+  useEffect(() => {
+    if (guestVideoNavigationData !== 2) {
+      dispatch(screenShareTriggeredGlobally(false));
+    }
+  }, [guestVideoNavigationData]);
   // Blocks a second JoinGuestPresenterView while the first one is still in flight
   const presentationAutoJoinRef = useRef(false);
   const [showToast, SnackBar] = useSnackbar();
@@ -407,18 +416,38 @@ const GuestVideoCall = () => {
               sessionStorage.removeItem("guestInPresentation");
               sessionStorage.removeItem("guestPresentationFromVideo");
               sessionStorage.setItem("roomId", meetingRoomId);
-              // Flags are set before the iframe switches so the header remounts with the camera off (mic stays as it was in the presentation)
-              dispatch(setVoiceControleGuest(true));
+              // Flags are set before the iframe switches so the header remounts with the mic on and the camera off
+              dispatch(setVoiceControleGuest(false));
               dispatch(setVideoCameraGuest(true));
               setRoomId(meetingRoomId);
               setVideoUrl(meetingVideoUrl);
               setCallSessionKey((k) => k + 1);
+              const meetingGuestUid = String(
+                sessionStorage.getItem("GuestUserID"),
+              );
+              const meetingId = Number(sessionStorage.getItem("MeetingId"));
+              // Camera off, mic on (not muted), hand down: the backend learns the guest's state in the meeting video
               dispatch(
                 hideUnhideSelfMainApi(navigate, t, {
                   RoomID: meetingRoomId,
                   HideVideo: true,
-                  UID: String(sessionStorage.getItem("GuestUserID")),
-                  MeetingID: Number(sessionStorage.getItem("MeetingId")),
+                  UID: meetingGuestUid,
+                  MeetingID: meetingId,
+                }),
+              );
+              dispatch(
+                muteUnMuteSelfMainApi(navigate, t, {
+                  RoomID: meetingRoomId,
+                  IsMuted: false,
+                  UID: meetingGuestUid,
+                  MeetingID: meetingId,
+                }),
+              );
+              dispatch(
+                raiseUnRaisedHandMainApi(navigate, t, {
+                  RoomID: meetingRoomId,
+                  UID: meetingGuestUid,
+                  IsHandRaised: false,
                 }),
               );
             } else {
@@ -546,6 +575,27 @@ const GuestVideoCall = () => {
               2,
             ),
           );
+        } else if (
+          data.payload.message.toLowerCase() ===
+            "VIDEO_SHARING_ENABLED".toLowerCase() ||
+          data.payload.message.toLowerCase() ===
+            "VIDEO_SHARING_DISABLED".toLowerCase()
+        ) {
+          // Someone else started/stopped sharing: lock/unlock this guest's screen-share button (own share is ignored)
+          const isZoomOn =
+            String(sessionStorage.getItem("isZoomEnabled")).toLowerCase() ===
+            "true";
+          const isOwnShare =
+            String(data.payload.shareScreenUID) ===
+            String(sessionStorage.getItem("GuestUserID"));
+          if (isZoomOn && !isOwnShare) {
+            dispatch(
+              screenShareTriggeredGlobally(
+                data.payload.message.toLowerCase() ===
+                  "VIDEO_SHARING_ENABLED".toLowerCase(),
+              ),
+            );
+          }
         } else if (
           data.payload.message.toLowerCase() ===
           "PRESENTATION_NEW_PARTICIPANTS_JOINED".toLowerCase()

@@ -316,9 +316,14 @@ const GuestVideoHeader = ({ extractMeetingTitle, roomId, videoUrlName }) => {
     sessionStorage.setItem("enableVideo", flag);
   };
 
-  // Guests in a presentation cannot share their screen
+  // Someone else is sharing (VIDEO_SHARING_ENABLED): only one share at a time
+  const someoneElseSharing = useSelector(
+    (state) => state.videoFeatureReducer.globallyScreenShare,
+  );
+  // Guests in a presentation cannot share their screen; nor while another person shares (a guest's own share stays stoppable)
   const screenShareDisabled =
-    sessionStorage.getItem("guestInPresentation") === "true";
+    sessionStorage.getItem("guestInPresentation") === "true" ||
+    (Boolean(someoneElseSharing) && !isScreenShare);
 
   const openScreenShare = () => {
     if (screenShareDisabled) return;

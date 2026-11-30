@@ -33,6 +33,10 @@ const GuestJoinRequest = () => {
   const presenterViewHostFlag = useSelector(
     (state) => state.videoFeatureReducer.presenterViewHostFlag,
   );
+  // StartPresenterView has not answered yet: the popup stays hidden until it does
+  const presenterStartPending = useSelector(
+    (state) => state.videoFeatureReducer.presenterStartPending,
+  );
 
   const [loadingAdmit, setLoadingAdmit] = useState(false);
   const [loadingDeny, setLoadingDeny] = useState(false);
@@ -254,6 +258,8 @@ const GuestJoinRequest = () => {
     videoFeatureReducer.presentationWaitingParticipantsList,
     presenterViewHostFlag,
   ]);
+
+  if (presenterStartPending) return null;
 
   return (
     <div className={styles["box-positioning"]}>
