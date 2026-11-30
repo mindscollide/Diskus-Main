@@ -13,6 +13,7 @@ import {
   guestLeaveMeetingVideoApi,
   guestEmptySession,
   getGuestMeetingLeaveData,
+  hideUnhideSelfMainApi,
   getGuestPresentationWaitingLeaveData,
   leaveMeetingVideoWaitingRoomGuestMainApi,
   guestHostEmailUpdated,
@@ -194,6 +195,13 @@ const GuestVideoCall = () => {
               "guestMeetingRoomId",
               String(data.payload.roomID),
             );
+            // Meeting-video iframe URL, so the guest can come back to it when the presentation stops
+            if (data.payload.videoUrl) {
+              sessionStorage.setItem(
+                "guestMeetingVideoUrl",
+                String(data.payload.videoUrl),
+              );
+            }
             // Needed later by JoinGuestPresenterView when a presentation starts
             if (data.payload.videoCallUrl) {
               sessionStorage.setItem(
@@ -246,7 +254,11 @@ const GuestVideoCall = () => {
           data.payload.message.toLowerCase() ===
           "MEETING_PRESENTATION_STARTED".toLowerCase()
         ) {
-          const videoCallUrl = sessionStorage.getItem("guestVideoCallUrl");
+          // Use the URL from this MQTT if the backend sends it, else the one saved from the join response / approval
+          const videoCallUrl =
+            data.payload.videoCallUrl ||
+            data.payload.videoCallURL ||
+            sessionStorage.getItem("guestVideoCallUrl");
           // Guest waiting for approval in the meeting video (joined, still on the lobby, not a presentation guest):
           // leave that waiting room, then the lobby sends the presentation join request on its own
           if (
@@ -256,12 +268,14 @@ const GuestVideoCall = () => {
             !waitingRoomLeaveRef.current
           ) {
             showToast(t("Guest-presentation-started"), "info");
-            if (!videoCallUrl) {
-              console.error(
-                "GuestLeaveMeetingVideoWaitingRoom not sent: videoCallUrl missing",
-              );
-            } else {
-              waitingRoomLeaveRef.current = true;
+            waitingRoomLeaveRef.current = true;
+            // The waiting entry is gone, so a refresh must not call a leave API for it; then the lobby sends JoinPresentationGuestRequest
+            const waitingRoomLeft = () => {
+              waitingRoomLeaveRef.current = false;
+              sessionStorage.removeItem("hasJoined");
+              setAutoJoinSignal((n) => n + 1);
+            };
+            if (videoCallUrl) {
               dispatch(
                 leaveMeetingVideoWaitingRoomGuestMainApi(
                   navigate,
@@ -274,18 +288,42 @@ const GuestVideoCall = () => {
                     ),
                     UserGUID: String(sessionStorage.getItem("GuestUserID")),
                   },
-                  () => {
-                    waitingRoomLeaveRef.current = false;
-                    // The waiting entry is gone, so a refresh must not call a leave API for it
-                    sessionStorage.removeItem("hasJoined");
-                    // Tells the lobby to send JoinPresentationGuestRequest
-                    setAutoJoinSignal((n) => n + 1);
-                  },
+                  waitingRoomLeft,
                   () => {
                     waitingRoomLeaveRef.current = false;
                   },
                 ),
               );
+            } else {
+              // The backend did not send the meeting's VideoCallURL to this guest: leave the waiting room with GuestLeaveMeetingVideo instead
+              console.warn(
+                "videoCallUrl missing: leaving the waiting room with GuestLeaveMeetingVideo",
+              );
+              dispatch(
+                guestLeaveMeetingVideoApi(
+                  navigate,
+                  t,
+                  {
+                    RoomID: String(
+                      sessionStorage.getItem("roomID") ||
+                        sessionStorage.getItem("roomId"),
+                    ),
+                    UID: String(sessionStorage.getItem("GuestUserID")),
+                    Name: String(sessionStorage.getItem("guestName")),
+                    MeetingID: Number(
+                      data.payload.meetingID ||
+                        sessionStorage.getItem("MeetingId"),
+                    ),
+                  },
+                  false,
+                  true,
+                  waitingRoomLeft,
+                ),
+              );
+              // Safety: allow a later MQTT to retry if that call never answers
+              setTimeout(() => {
+                waitingRoomLeaveRef.current = false;
+              }, 8000);
             }
           }
           // A guest already inside the meeting video joins the presentation automatically (no waiting room)
@@ -355,20 +393,50 @@ const GuestVideoCall = () => {
             sessionStorage.getItem("guestInPresentation") === "true" &&
             (screen === 1 || screen === 2 || screen === 5)
           ) {
-            // The presentation is over, so refresh must not call a leave API
-            // A guest who came from the meeting video is still in it, so leave it too (screen stays "presentation ended")
-            const meetingLeaveData = getGuestMeetingLeaveData();
-            if (meetingLeaveData && screen === 2) {
-              dispatch(
-                guestLeaveMeetingVideoApi(navigate, t, meetingLeaveData, false, true),
+            const meetingVideoUrl = sessionStorage.getItem("guestMeetingVideoUrl");
+            if (
+              screen === 2 &&
+              sessionStorage.getItem("guestPresentationFromVideo") === "true" &&
+              meetingVideoUrl
+            ) {
+              // A guest who came from the meeting video goes back to it (the meeting video kept running): same room and iframe as before, camera off
+              const meetingRoomId = String(
+                sessionStorage.getItem("guestMeetingRoomId") ||
+                  sessionStorage.getItem("roomID"),
               );
+              sessionStorage.removeItem("guestInPresentation");
+              sessionStorage.removeItem("guestPresentationFromVideo");
+              sessionStorage.setItem("roomId", meetingRoomId);
+              // Flags are set before the iframe switches so the header remounts with the camera off (mic stays as it was in the presentation)
+              dispatch(setVoiceControleGuest(true));
+              dispatch(setVideoCameraGuest(true));
+              setRoomId(meetingRoomId);
+              setVideoUrl(meetingVideoUrl);
+              setCallSessionKey((k) => k + 1);
+              dispatch(
+                hideUnhideSelfMainApi(navigate, t, {
+                  RoomID: meetingRoomId,
+                  HideVideo: true,
+                  UID: String(sessionStorage.getItem("GuestUserID")),
+                  MeetingID: Number(sessionStorage.getItem("MeetingId")),
+                }),
+              );
+            } else {
+              // The presentation is over, so refresh must not call a leave API
+              // A guest who came from the meeting video but cannot return to it leaves it too (screen stays "presentation ended")
+              const meetingLeaveData = getGuestMeetingLeaveData();
+              if (meetingLeaveData && screen === 2) {
+                dispatch(
+                  guestLeaveMeetingVideoApi(navigate, t, meetingLeaveData, false, true),
+                );
+              }
+              sessionStorage.removeItem("guestPresentationFromVideo");
+              sessionStorage.removeItem("hasJoined");
+              sessionStorage.removeItem("isZoomEnabled");
+              dispatch(setVideoCameraGuest(false));
+              dispatch(setVoiceControleGuest(false));
+              dispatch(guestVideoNavigationScreen(8));
             }
-            sessionStorage.removeItem("guestPresentationFromVideo");
-            sessionStorage.removeItem("hasJoined");
-            sessionStorage.removeItem("isZoomEnabled");
-            dispatch(setVideoCameraGuest(false));
-            dispatch(setVoiceControleGuest(false));
-            dispatch(guestVideoNavigationScreen(8));
           }
         } else if (
           data.payload.message.toLowerCase() ===

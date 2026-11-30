@@ -455,8 +455,9 @@ const joinGuestVideoMainApi = (
               } else {
                 sessionStorage.removeItem("guestInPresentation");
               }
-              // A fresh lobby join never counts as "came from meeting video"
+              // A fresh lobby join never counts as "came from meeting video", and its approval brings the meeting URL again
               sessionStorage.removeItem("guestPresentationFromVideo");
+              sessionStorage.removeItem("guestMeetingVideoUrl");
               // Meeting's VideoCallURL (if the backend sends it here), needed to leave the waiting room or join a presentation later
               {
                 const joinedVideoCallUrl =
@@ -467,6 +468,9 @@ const joinGuestVideoMainApi = (
                     "guestVideoCallUrl",
                     String(joinedVideoCallUrl),
                   );
+                } else {
+                  // Never reuse a VideoCallURL left over from an earlier meeting in this tab
+                  sessionStorage.removeItem("guestVideoCallUrl");
                 }
               }
               sessionStorage.setItem("hasJoined", true);
@@ -1501,12 +1505,14 @@ const guestEmptySession = (response) => {
 
 // showEndedScreen: land on "The meeting has ended" (screen 4) instead of the join lobby
 // skipNavigation: only leave the meeting video, the current screen (presentation left/ended) stays
+// onLeft: called after a skipNavigation leave succeeded
 const guestLeaveMeetingVideoApi = (
   navigate,
   t,
   data,
   showEndedScreen = false,
   skipNavigation = false,
+  onLeft = null,
 ) => {
   return (dispatch) => {
     dispatch(guestLeaveMeetingVideoInit());
@@ -1525,6 +1531,7 @@ const guestLeaveMeetingVideoApi = (
               data,
               showEndedScreen,
               skipNavigation,
+              onLeft,
             ),
           );
         } else if (response.data.responseCode === 200) {
@@ -1542,6 +1549,7 @@ const guestLeaveMeetingVideoApi = (
               if (skipNavigation) {
                 sessionStorage.removeItem("isZoomEnabled");
                 sessionStorage.setItem("hasJoined", false);
+                onLeft?.();
                 return;
               }
               if (showEndedScreen) {
