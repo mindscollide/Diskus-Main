@@ -11,9 +11,11 @@ import { ResultMessage, TextField } from "../../../../elements";
 import { chatBoxActiveFlag } from "../../../../../store/actions/Talk_Feature_actions";
 import {
   GetGroupMessages,
+  LeaveGroup,
   activeChat,
   mqttGroupCreated,
 } from "../../../../../store/actions/Talk_action";
+import ChatRowMenu from "../ChatRowMenu";
 import GroupIcon from "../../../../../assets/images/Group-Icon.png";
 import DoubleTickIcon from "../../../../../assets/images/DoubleTick-Icon.png";
 import DoubleTickDeliveredIcon from "../../../../../assets/images/DoubleTickDelivered-Icon.png";
@@ -77,7 +79,11 @@ const PrivateGroups = () => {
         talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
           (data, index) => data.messageType === "G",
         );
-      setPrivateGroupsData(privateGroupsMessages);
+      setPrivateGroupsData((searchChatValue
+          ? privateGroupsMessages.filter((row) =>
+              row.fullName.toLowerCase().includes(searchChatValue.toLowerCase()),
+            )
+          : privateGroupsMessages));
     } else if (talkStateData.AllUserChats.Loading === true) {
       // ✅ Don't clear data while loading - keep existing data
       return;
@@ -102,6 +108,30 @@ const PrivateGroups = () => {
     dispatch(GetGroupMessages(navigate, chatGroupData, t));
     dispatch(activeChat(record));
   };
+
+  const leaveGroupHandler = (record) => {
+    dispatch(
+      LeaveGroup(
+        navigate,
+        { UserID: parseInt(currentUserId), GroupID: record.id },
+        t,
+      ),
+    );
+  };
+
+  // Same condition the Recent chats menu uses: only a group that is not blocked.
+  const getRowActions = (record) =>
+    record.isBlock === 0
+      ? [
+          {
+            key: "leave",
+            label: t("Leave-Group"),
+            danger: true,
+            confirm: true,
+            onSelect: () => leaveGroupHandler(record),
+          },
+        ]
+      : [];
 
   console.log("PrivateGroupsData", privateGroupsData);
 
@@ -131,12 +161,17 @@ const PrivateGroups = () => {
         senderID: 0,
         admin: filterData.admin,
       };
-      setPrivateGroupsData((prev) => [newGroup, ...prev]);
+      // not added twice if the group is already in the list
+      setPrivateGroupsData((prev) => [
+        newGroup,
+        ...prev.filter((item) => item.id !== newGroup.id),
+      ]);
       dispatch(mqttGroupCreated([]));
     }
-    return () => {
-      setPrivateGroupsData([]);
-    };
+    // No cleanup here. It used to be `return () => setPrivateGroupsData([])`, which
+    // React runs when this effect's dependency changes - and dispatching
+    // mqttGroupCreated([]) just above changes it. So every new group emptied the
+    // whole Private groups list.
   }, [talkStateData.talkSocketGroupCreation.groupCreatedData]);
 
   // to Automatically Remvoe the Group from the user if he has left the private group
@@ -148,16 +183,9 @@ const PrivateGroups = () => {
     ) {
       console.log(talkStateData.MqttGroupLeftData, "MqttGroupLeftData");
       let leaveGroupData = talkStateData.MqttGroupLeftData.data[0];
-      const indexToRemove = privateGroupsData.findIndex(
-        (item) => item.id === leaveGroupData.groupID,
+      setPrivateGroupsData((prev) =>
+        prev.filter((item) => item.id !== leaveGroupData.groupID),
       );
-      console.log(leaveGroupData, "MqttGroupLeftData");
-      console.log(privateGroupsData, "MqttGroupLeftData");
-      // Check if the object was found
-      if (indexToRemove !== -1) {
-        // Remove the object from allChatData
-        privateGroupsData.splice(indexToRemove, 1);
-      }
     }
     // dispatch(mqttGroupLeft([]))
   }, [talkStateData.MqttGroupLeftData]);
@@ -182,15 +210,8 @@ const PrivateGroups = () => {
               },
             );
 
-          if (filteredData.length === 0) {
-            let privateAllMessages =
-              talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
-                (data, index) => data.messageType === "G",
-              );
-            setPrivateGroupsData(privateAllMessages);
-          } else {
-            setPrivateGroupsData(filteredData);
-          }
+          // no match = an empty list (the empty state says so), not the full list
+          setPrivateGroupsData(filteredData);
         } else if (e === "" || e === null) {
           let privateAllMessages =
             talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
@@ -231,7 +252,7 @@ const PrivateGroups = () => {
       privateGroupsData.length > 0 ? (
         privateGroupsData.map((dataItem) => {
           return (
-            <Row className="single-chat">
+            <Row className="single-chat" key={dataItem.id}>
               <Col lg={2} md={2} sm={2} className="bottom-border">
                 <div className="chat-profile-icon">
                   {dataItem.messageType === "G" ? (
@@ -247,7 +268,9 @@ const PrivateGroups = () => {
                 </div>
               </Col>
               <Col lg={10} md={10} sm={10} className="bottom-border">
-                <div className={"chat-block"}>
+                <div
+                  className={`chat-block${dataItem.notiCount > 0 ? " has-badge" : ""}`}
+                >
                   <p
                     onClick={() => chatClick(dataItem)}
                     className="chat-username m-0"
@@ -338,6 +361,7 @@ const PrivateGroups = () => {
                       {dataItem.notiCount}
                     </span>
                   ) : null}
+                  <ChatRowMenu actions={getRowActions(dataItem)} />
                 </div>
               </Col>
             </Row>
@@ -347,7 +371,9 @@ const PrivateGroups = () => {
         <ResultMessage
           icon={<img src={PrivateGroupIcon} width={250} alt="" />}
           title={
-            t("No-private-groups-created-create-a-group-and-chat-with-multiple-friends-at-once")
+            searchChatValue !== ""
+              ? t("No-record-found")
+              : t("No-private-groups-created-create-a-group-and-chat-with-multiple-friends-at-once")
           }
           className="emptyRecentChats"
         />

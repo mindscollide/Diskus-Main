@@ -75,7 +75,12 @@ const PrivateChats = () => {
         talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
           (data, index) => data.messageType === "O"
         );
-      setPrivateMessageData(privateAllMessages);
+      // the list is kept live in the store, so a search that is typed is applied again
+      setPrivateMessageData((searchChatValue
+          ? privateAllMessages.filter((row) =>
+              row.fullName.toLowerCase().includes(searchChatValue.toLowerCase()),
+            )
+          : privateAllMessages));
     } else {
       setPrivateMessageData([]);
     }
@@ -120,15 +125,8 @@ const PrivateChats = () => {
               }
             );
 
-          if (filteredData.length === 0) {
-            let privateAllMessages =
-              talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
-                (data, index) => data.messageType === "O"
-              );
-            setPrivateMessageData(privateAllMessages);
-          } else {
-            setPrivateMessageData(filteredData);
-          }
+          // no match = an empty list (the empty state says so), not the full list
+          setPrivateMessageData(filteredData);
         } else if (e === "" || e === null) {
           let privateAllMessages =
             talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
@@ -196,7 +194,7 @@ const PrivateChats = () => {
                     className="chat-message m-0"
                   >
                     <span className="chat-tick-icon">
-                      {dataItem.senderID === currentUserId &&
+                      {Number(dataItem.senderID) === Number(currentUserId) &&
                       dataItem.sentDate === "" &&
                       dataItem.receivedDate === "" &&
                       dataItem.seenDate === "" ? (
@@ -206,7 +204,7 @@ const PrivateChats = () => {
                           className="img-cover"
                           alt=""
                         />
-                      ) : dataItem.senderID === currentUserId &&
+                      ) : Number(dataItem.senderID) === Number(currentUserId) &&
                         dataItem.sentDate !== "" &&
                         dataItem.receivedDate === "" &&
                         dataItem.seenDate === "" ? (
@@ -216,7 +214,7 @@ const PrivateChats = () => {
                           className="img-cover"
                           alt=""
                         />
-                      ) : dataItem.senderID === currentUserId &&
+                      ) : Number(dataItem.senderID) === Number(currentUserId) &&
                         dataItem.sentDate !== "" &&
                         dataItem.receivedDate !== "" &&
                         dataItem.seenDate === "" ? (
@@ -226,7 +224,7 @@ const PrivateChats = () => {
                           className="img-cover"
                           alt=""
                         />
-                      ) : dataItem.senderID === currentUserId &&
+                      ) : Number(dataItem.senderID) === Number(currentUserId) &&
                         dataItem.sentDate !== "" &&
                         dataItem.receivedDate !== "" &&
                         dataItem.seenDate !== "" ? (
@@ -269,6 +267,11 @@ const PrivateChats = () => {
                       </>
                     )}
                   </p>
+                  {dataItem.notiCount > 0 ? (
+                    <span className="new-message-count">
+                      {dataItem.notiCount}
+                    </span>
+                  ) : null}
                 </div>
               </Col>
             </Row>
@@ -277,7 +280,11 @@ const PrivateChats = () => {
       ) : (
         <ResultMessage
           icon={<img src={PrivateMessagesIcon} width={250} alt="" />}
-          title={t("You-haven't-started-any-private-conversations-yet")}
+          title={
+            searchChatValue !== ""
+              ? t("No-record-found")
+              : t("You-haven't-started-any-private-conversations-yet")
+          }
           className="emptyRecentChats"
         />
       )}

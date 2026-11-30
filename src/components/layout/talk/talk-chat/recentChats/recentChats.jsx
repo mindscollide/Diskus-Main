@@ -30,7 +30,7 @@ import DoubleTickIcon from "../../../../../assets/images/DoubleTick-Icon.png";
 import DoubleTickDeliveredIcon from "../../../../../assets/images/DoubleTickDelivered-Icon.png";
 import SingleTickIcon from "../../../../../assets/images/SingleTick-Icon.png";
 import TimerIcon from "../../../../../assets/images/Timer-Icon.png";
-import DropDownIcon from "../../../../../assets/images/dropdown-icon.png";
+import ChatRowMenu from "../ChatRowMenu";
 import ClipIcon from "../../../../../assets/images/ClipIcon.png";
 import NoRecentChatsIcon from "../../../../../assets/images/No-Recent-Chats.png";
 import { useTranslation } from "react-i18next";
@@ -83,9 +83,6 @@ const RecentChats = () => {
 
   console.log(allChatData, "allChatDataallChatData");
 
-  //Dropdown state of chat head menu (Dropdown icon wali)
-  const [chatHeadMenuActive, setChatHeadMenuActive] = useState(false);
-
   const [newGroupData, setNewGroupData] = useState([]);
 
   useEffect(() => {
@@ -107,7 +104,11 @@ const RecentChats = () => {
         data?.userInformation !== undefined;
 
       if (isRecentChatList && isFullChatList) {
-        setAllChatData(data?.allMessages);
+        setAllChatData((searchChatValue
+        ? data.allMessages.filter((row) =>
+            row.fullName.toLowerCase().includes(searchChatValue.toLowerCase()),
+          )
+        : data.allMessages));
         setIsInitialized(true);
       }
     } else if (!isInitialized && (!data || !data?.allMessages)) {
@@ -132,13 +133,8 @@ const RecentChats = () => {
               },
             );
 
-          if (filteredData.length === 0) {
-            setAllChatData(
-              talkStateData.AllUserChats.AllUserChatsData.allMessages,
-            );
-          } else {
-            setAllChatData(filteredData);
-          }
+          // no match = an empty list (the empty state says so), not the full list
+          setAllChatData(filteredData);
         } else if (e === "" || e === null) {
           let data = talkStateData.AllUserChats.AllUserChatsData.allMessages;
           setSearchChatValue("");
@@ -147,15 +143,6 @@ const RecentChats = () => {
       }
     } catch (error) {
       console.error("src/components/layout/talk/talk-chat/recentChats/recentChats.js:", error);
-    }
-  };
-
-  //Managing that state of chat head, if show or hide
-  const activateChatHeadMenu = (id) => {
-    if (chatHeadMenuActive === false) {
-      setChatHeadMenuActive(id);
-    } else {
-      setChatHeadMenuActive(false);
     }
   };
 
@@ -215,7 +202,6 @@ const RecentChats = () => {
       opponentUserId: record.id,
     };
     dispatch(BlockUnblockUser(navigate, Data, t));
-    setChatHeadMenuActive(false);
   };
 
   const leaveGroupHandler = (record) => {
@@ -224,7 +210,56 @@ const RecentChats = () => {
       GroupID: record.id,
     };
     dispatch(LeaveGroup(navigate, data, t));
-    setChatHeadMenuActive(false);
+  };
+
+  // Options of the "⋮" menu on a row. Same conditions as the old arrow menu:
+  // one-to-one -> Block / Unblock, group (not blocked) -> Leave group,
+  // shout -> Delete shout. Anything destructive asks for confirmation first.
+  const getRowActions = (record) => {
+    if (record.messageType === "O") {
+      return record.isBlock === 1
+        ? [
+            {
+              key: "unblock",
+              label: t("Unblock"),
+              onSelect: () => unblockblockContactHandler(record),
+            },
+          ]
+        : record.isBlock === 0
+          ? [
+              {
+                key: "block",
+                label: t("Block"),
+                danger: true,
+                confirm: true,
+                onSelect: () => unblockblockContactHandler(record),
+              },
+            ]
+          : [];
+    }
+    if (record.messageType === "G" && record.isBlock === 0) {
+      return [
+        {
+          key: "leave",
+          label: t("Leave-Group"),
+          danger: true,
+          confirm: true,
+          onSelect: () => leaveGroupHandler(record),
+        },
+      ];
+    }
+    if (record.messageType === "B") {
+      return [
+        {
+          key: "delete-shout",
+          label: t("Delete-Shout"),
+          danger: true,
+          confirm: true,
+          onSelect: () => deleteShoutFunction(record),
+        },
+      ];
+    }
+    return [];
   };
 
   const deleteShoutFunction = (record) => {
@@ -238,7 +273,6 @@ const RecentChats = () => {
       },
     };
     dispatch(DeleteShout(navigate, Data, t));
-    setChatHeadMenuActive(false);
   };
 
   useEffect(() => {
@@ -611,12 +645,11 @@ const RecentChats = () => {
         talkStateData.talkSocketUnreadMessageCount.unreadMessageData.data[0];
       let idActiveChat = Number(localStorage.getItem("activeOtoChatID"));
       if (idActiveChat === 0) {
-        const updatedAllChatData = allChatData.map((chat) => {
-          if (chat.id === chatNotificationCount.chatID) {
-            chat.notiCount = chatNotificationCount.chatCount;
-          }
-          return chat;
-        });
+        const updatedAllChatData = allChatData.map((chat) =>
+          chat.id === chatNotificationCount.chatID
+            ? { ...chat, notiCount: chatNotificationCount.chatCount }
+            : chat,
+        );
         setAllChatData(updatedAllChatData);
       } else if (
         talkStateData.ActiveChatData.id ===
@@ -736,16 +769,21 @@ const RecentChats = () => {
         let latestMessageStatus =
           talkStateData.MessageStatusUpdateData.MessageStatusUpdateResponse
             .data[0];
-        // Iterate through allChatData
-        for (let i = 0; i < allChatData.length; i++) {
-          if (allChatData[i].id === latestMessageStatus.receiverID) {
-            // Update the relevant properties with values from latestMessageStatus
-            allChatData[i].sentDate = latestMessageStatus.sentDate;
-            allChatData[i].receivedDate = latestMessageStatus.receivedDate;
-            allChatData[i].seenDate = latestMessageStatus.seenDate;
-          }
-        }
-        setAllChatData(allChatData);
+        // A NEW array with a NEW row object: the old code edited the rows in place
+        // and set the same array again, which React ignores, so the delivered /
+        // seen tick did not change until something else re-rendered the list.
+        setAllChatData((prev) =>
+          prev.map((chat) =>
+            chat.id === latestMessageStatus.receiverID
+              ? {
+                  ...chat,
+                  sentDate: latestMessageStatus.sentDate,
+                  receivedDate: latestMessageStatus.receivedDate,
+                  seenDate: latestMessageStatus.seenDate,
+                }
+              : chat,
+          ),
+        );
       }
     }
   }, [talkStateData.MessageStatusUpdateData.MessageStatusUpdateResponse]);
@@ -900,7 +938,15 @@ const RecentChats = () => {
             <Row
               key={index}
               className='single-chat'
-              onClick={() => chatClick(dataItem)}>
+              role='button'
+              tabIndex={0}
+              onClick={() => chatClick(dataItem)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  chatClick(dataItem);
+                }
+              }}>
               <Col lg={2} md={2} sm={2} className='bottom-border'>
                 <div className='chat-profile-icon'>
                   {dataItem.messageType === "O" ? (
@@ -936,7 +982,8 @@ const RecentChats = () => {
                 </div>
               </Col>
               <Col lg={10} md={10} sm={10} className='bottom-border'>
-                <div className={"chat-block"}>
+                <div
+                  className={`chat-block${dataItem.notiCount > 0 ? " has-badge" : ""}`}>
                   <p
                     // onClick={() => chatClick(dataItem)}
                     className='chat-username m-0'>
@@ -1047,49 +1094,7 @@ const RecentChats = () => {
                       {dataItem.notiCount}
                     </span>
                   ) : null}
-                  <div className='chathead-box-icons'>
-                    <img
-                      draggable='false'
-                      src={DropDownIcon}
-                      alt=''
-                      onClick={() => activateChatHeadMenu(dataItem.id)}
-                    />
-                    {chatHeadMenuActive === dataItem.id ? (
-                      <div className='dropdown-menus-chathead'>
-                        {/* <span onClick={deleteChatHandler}>
-                            Delete Chat
-                          </span> */}
-                        {dataItem.messageType === "O" &&
-                        dataItem.isBlock === 0 ? (
-                          <span
-                            onClick={() => unblockblockContactHandler(dataItem)}
-                            style={{ borderBottom: "none" }}>
-                            {t("Block")}
-                          </span>
-                        ) : dataItem.messageType === "O" &&
-                          dataItem.isBlock === 1 ? (
-                          <span
-                            onClick={() => unblockblockContactHandler(dataItem)}
-                            style={{ borderBottom: "none" }}>
-                            {t("Unblock")}
-                          </span>
-                        ) : dataItem.messageType === "G" &&
-                          dataItem.isBlock === 0 ? (
-                          <span
-                            onClick={() => leaveGroupHandler(dataItem)}
-                            style={{ borderBottom: "none" }}>
-                            {t("Leave-Group")}
-                          </span>
-                        ) : dataItem.messageType === "B" ? (
-                          <span
-                            onClick={() => deleteShoutFunction(dataItem)}
-                            style={{ borderBottom: "none" }}>
-                            {t("Delete-Shout")}
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
+                  <ChatRowMenu actions={getRowActions(dataItem)} />
                 </div>
               </Col>
             </Row>
@@ -1099,7 +1104,11 @@ const RecentChats = () => {
         // <p>{t('No-Chats-Available')}</p>
         <ResultMessage
           icon={<img src={NoRecentChatsIcon} alt='' width={250} />}
-          title={"It looks like you haven't made any recent chats"}
+          title={
+            searchChatValue !== ""
+              ? t("No-record-found")
+              : "It looks like you haven't made any recent chats"
+          }
           className='emptyRecentChats'
         />
       ) : null}
