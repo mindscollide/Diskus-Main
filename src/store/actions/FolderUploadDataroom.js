@@ -537,8 +537,11 @@ const uploadFile = (
   // axiosCancelToken
 ) => {
 
+  // Resolves to true only when the file was uploaded and saved, so a caller that
+  // uploads many files (folder upload) can tell a failed file from a successful one.
   if (!netDisconnect) {
     return async (dispatch) => {
+      let uploaded = false;
       let form = new FormData();
       form.append("RequestMethod", uploadDocumentsRequestMethod.RequestMethod);
       form.append("RequestData", JSON.stringify(file));
@@ -549,7 +552,9 @@ const uploadFile = (
         .then(async (response) => {
           if (response.data.responseCode === 417) {
             await dispatch(RefreshToken(navigate, t));
-            dispatch(uploadFile(navigate, file, folderID, t, netDisconnect));
+            uploaded = await dispatch(
+              uploadFile(navigate, file, folderID, t, netDisconnect),
+            );
           } else if (response.data.responseCode === 200) {
             if (response.data.responseResult.isExecuted === true) {
               if (
@@ -565,16 +570,18 @@ const uploadFile = (
                     t("Document-uploaded-successfully")
                   )
                 );
-                await dispatch(
-                  saveFilesandFoldersApi(
-                    navigate,
-                    folderID,
-                    response.data.responseResult,
-                    t,
-                    file.webkitRelativePath,
-                    netDisconnect
-                  )
-                );
+                // counted only when the second step (saving it in the folder) worked too
+                uploaded =
+                  (await dispatch(
+                    saveFilesandFoldersApi(
+                      navigate,
+                      folderID,
+                      response.data.responseResult,
+                      t,
+                      file.webkitRelativePath,
+                      netDisconnect
+                    )
+                  )) === true;
               } else if (
                 response.data.responseResult.responseMessage
                   .toLowerCase()
@@ -602,8 +609,11 @@ const uploadFile = (
         .catch((error) => {
           dispatch(uploadDocument_fail(t("Something-went-wrong")));
         });
+      return uploaded;
     };
   }
+  // offline: nothing is sent, and the caller still gets a thunk it can dispatch
+  return async () => false;
 };
 
 const savefilesandfolders_success = (response, message) => {
@@ -649,8 +659,10 @@ const saveFilesandFoldersApi = (
     UserID: JSON.parse(createrID),
     Type: 0,
   };
+  // Resolves to true only when the file was really saved, so the caller can count it.
   if (!netDisconnect) {
     return async (dispatch) => {
+      let saved = false;
       let form = new FormData();
       form.append("RequestMethod", saveFilesandFolderRM.RequestMethod);
       form.append("RequestData", JSON.stringify(Data));
@@ -658,8 +670,9 @@ const saveFilesandFoldersApi = (
         .post(dataRoomApi, form)
         .then(async (response) => {
           if (response.data.responseCode === 417) {
-            dispatch(RefreshToken(navigate, t));
-            dispatch(
+            // wait for the new token before trying again
+            await dispatch(RefreshToken(navigate, t));
+            saved = await dispatch(
               saveFilesandFoldersApi(
                 navigate,
                 folderID,
@@ -678,6 +691,7 @@ const saveFilesandFoldersApi = (
                     "DataRoom_DataRoomServiceManager_SaveFiles_01".toLowerCase()
                   )
               ) {
+                saved = true;
                 await dispatch(
                   savefilesandfolders_success(
                     response.data.responseMessage,
@@ -715,8 +729,10 @@ const saveFilesandFoldersApi = (
         .catch(() => {
           dispatch(savefilesandfolders_fail(t("Something-went-wrong")));
         });
+      return saved;
     };
   }
+  return async () => false;
 };
 
 export {

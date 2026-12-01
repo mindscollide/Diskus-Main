@@ -18,7 +18,7 @@ const FolderInProgressRow = ({ data, t, cancelUpload }) => {
   if (data.NetDisconnect) return null;
 
   return (
-    <Row>
+    <Row >
       <Col sm={12} md={12} lg={12} className={styles["showUploadBar"]}>
         <Row>
           <Col
@@ -68,7 +68,7 @@ const FileInProgressRow = ({ data, t, cancelFileUpload }) => {
   if (data.UploadingError || data.NetDisconnect) return null;
 
   return (
-    <Row>
+    <Row className="my-2">
       <Col
         lg={12}
         md={12}
@@ -125,7 +125,7 @@ const FolderCompletedRow = ({ data, t }) => {
   if (!isDone && !data.NetDisconnect) return null;
 
   return (
-    <Row>
+    <Row className="my-2">
       <Col sm={12} md={12} lg={12} className={styles["showUploadBarUploaded"]}>
         <Row>
           <Col sm={9} md={9} lg={9} className="d-flex align-items-center gap-3">
@@ -168,7 +168,7 @@ const FileCompletedRow = ({ data }) => {
   if (!isRelevant) return null;
 
   return (
-    <Row>
+    <Row className="my-2">
       <Col
         lg={12}
         md={12}
@@ -243,9 +243,6 @@ const useUploadCounts = (folderUploads, fileUploads) => {
   return { totalObjectsToCount, percentageUploaded };
 };
 
-const hasAnyCanceledUpload = (folderUploads, fileUploads) =>
-  [...folderUploads, ...fileUploads].some((item) => item.UploadCancel === true);
-
 const UploadindUiComponent = ({
   detaUplodingForFOlder,
   tasksAttachments,
@@ -265,8 +262,14 @@ const UploadindUiComponent = ({
   );
 
   const itemLabel = totalObjectsToCount > 1 ? t("Items") : t("item");
-  const canceledItemLabel = detaUplodingForFOlder.length > 1 ? t("Items") : t("item");
-  const anyCanceled = hasAnyCanceledUpload(detaUplodingForFOlder, fileUploads);
+  // folders and single files that were canceled; the others keep their own status
+  const canceledCount = [...detaUplodingForFOlder, ...fileUploads].filter(
+    (item) => item.UploadCancel === true,
+  ).length;
+  const canceledItemLabel = canceledCount > 1 ? t("Items") : t("item");
+  const anyCanceled = canceledCount > 0;
+  // nothing is uploading or finished any more, only canceled uploads are left
+  const onlyCanceled = anyCanceled && totalObjectsToCount === 0;
 
   return (
     <Row>
@@ -283,25 +286,28 @@ const UploadindUiComponent = ({
           <Col lg={12} md={12} sm={12} className={styles["Blue_Strip"]}>
             <Row className="mt-2">
               <Col lg={9} md={9} sm={9} className="d-flex justify-content-start gap-3">
-                {anyCanceled ? (
+                {onlyCanceled ? (
                   <span className={styles["Uploading"]}>
-                    {`${formatNumber(detaUplodingForFOlder.length)} ${canceledItemLabel} ${t("Uploading-cancel")}`}
+                    {`${formatNumber(canceledCount)} ${canceledItemLabel} ${t("Cancelled")}`}
                   </span>
                 ) : (
                   <>
-                    {!isNaN(percentageUploaded) && percentageUploaded < 100 && (
-                      <span className={styles["Uploading"]}>
-                        {`${t("Uploading")} ${formatNumber(totalObjectsToCount)} ${itemLabel}`}
-                      </span>
+                    {/* one line: "1 Item Uploaded · 1 Cancelled" */}
+                    <span className={styles["Uploading"]} style={{ whiteSpace: "nowrap" }}>
+                      {!isNaN(percentageUploaded) && percentageUploaded < 100
+                        ? `${t("Uploading")} ${formatNumber(totalObjectsToCount)} ${itemLabel}`
+                        : `${formatNumber(totalObjectsToCount)} ${itemLabel} ${t("Uploaded")}`}
+                      {anyCanceled &&
+                        ` · ${formatNumber(canceledCount)} ${t("Cancelled")}`}
+                    </span>
+                    {/* the percentage adds nothing once everything left is finished and some were canceled */}
+                    {!(anyCanceled && percentageUploaded === 100) && (
+                      <Space
+                        className={styles["Progress_bar"]}
+                        style={{ whiteSpace: "nowrap" }}>
+                        {formatNumber(isNaN(percentageUploaded) ? 0 : percentageUploaded)} %
+                      </Space>
                     )}
-                    {!isNaN(percentageUploaded) && percentageUploaded === 100 && (
-                      <span className={styles["Uploading"]}>
-                        {`${formatNumber(totalObjectsToCount)} ${itemLabel} ${t("Uploaded")}`}
-                      </span>
-                    )}
-                    <Space className={styles["Progress_bar"]}>
-                      {formatNumber(isNaN(percentageUploaded) ? 0 : percentageUploaded)} %
-                    </Space>
                   </>
                 )}
               </Col>

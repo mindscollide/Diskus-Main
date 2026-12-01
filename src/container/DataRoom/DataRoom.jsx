@@ -104,6 +104,7 @@ import {
   deleteSharedFileDataroom,
   deleteSharedFolderDataroom,
   FileisExist,
+  uploadDocumentsApi,
   fileSharedMQTT,
   folderSharedMQTT,
   getDocumentsAndFolderApi,
@@ -324,7 +325,7 @@ const DataRoom = () => {
   const [canselingDetaUplodingForFOlder, setCanselingDetaUplodingForFOlder] =
     useState(false);
   /** Active file-upload tasks keyed by their random TaskId. */
-  const [tasksAttachments, setTasksAttachments] = useState([]);
+  const [tasksAttachments, setTasksAttachments] = useState({});
   /** TaskId of the most recently enqueued file upload. */
   const [tasksAttachmentsID, setTasksAttachmentsID] = useState(0);
   /** Current root directory name being uploaded (folder upload flow). */
@@ -2964,6 +2965,12 @@ const DataRoom = () => {
         Progress: newJsonCreateFile.Progress,
         UploadingError: newJsonCreateFile.UploadingError,
         NetDisconnect: false,
+        // the folder the user was in when the upload started: the file is saved there
+        // even if the user opens another folder while it uploads
+        UploadFolderID:
+          localStorage.getItem("folderID") !== null
+            ? Number(localStorage.getItem("folderID"))
+            : 0,
         axiosCancelToken: axiosCancelSource,
       };
       setTasksAttachmentsID(newJsonCreateFile.TaskId);
@@ -2995,7 +3002,6 @@ const DataRoom = () => {
   // this is file Upload
   const handleUploadFile = async ({ file }) => {
     setNewPopoverOpen(false);
-    console.log(file, "filefilefilefilefile");
     const taskId = Math.floor(Math.random() * 1000000);
     const axiosCancelSource = axios.CancelToken.source();
     let newJsonCreateFile = {
@@ -3021,6 +3027,12 @@ const DataRoom = () => {
         Progress: newJsonCreateFile.Progress,
         UploadingError: newJsonCreateFile.UploadingError,
         NetDisconnect: false,
+        // the folder the user was in when the upload started: the file is saved there
+        // even if the user opens another folder while it uploads
+        UploadFolderID:
+          localStorage.getItem("folderID") !== null
+            ? Number(localStorage.getItem("folderID"))
+            : 0,
         axiosCancelToken: axiosCancelSource,
       };
       setTasksAttachmentsID(newJsonCreateFile.TaskId);
@@ -3089,60 +3101,106 @@ const DataRoom = () => {
    *   `navigator.onLine` is read instead for reliability).
    */
   // Handle online status changes
-  const handleOnlineStatusChange = (event) => {
-    let isOnline = navigator.onLine;
-
-    // Loop through your attachments and update NetDisconnect
-    for (const taskId in tasksAttachments) {
-      if (tasksAttachments.hasOwnProperty(taskId)) {
-        const attachment = tasksAttachments[taskId];
-        if (attachment.Uploading && !isOnline) {
-          // Update NetDisconnect to true for the file
-          setTasksAttachments((prevTasks) => ({
-            ...prevTasks,
-            [taskId]: {
-              ...attachment,
-              NetDisconnect: true,
-              Uploading: false,
-            },
-          }));
-        }
-      }
-    }
-    if (!isOnline) {
-      // Loop through your detaUplodingForFOlder array and update NetDisconnect
-      const updatedFolders = detaUplodingForFOlder.map((folder) => {
-        if (folder.Uploading && folder.Uploaded === false) {
-          return {
-            ...folder,
-            NetDisconnect: true,
-            Uploading: false,
-          };
-        }
-        return folder;
+  const handleOnlineStatusChange = () => {
+    if (navigator.onLine) return;
+    // Functional updates: an upload may report progress at the same moment, and a copy
+    // taken earlier must not overwrite that progress.
+    setTasksAttachments((prevTasks) => {
+      const next = {};
+      Object.keys(prevTasks).forEach((taskId) => {
+        const attachment = prevTasks[taskId];
+        next[taskId] = attachment.Uploading
+          ? { ...attachment, NetDisconnect: true, Uploading: false }
+          : attachment;
       });
+      return next;
+    });
+    // The folder loop in `processArraySequentially` holds the folder object itself, so the
+    // flags are set on that same object (a copy would never be seen by the loop).
+    setDetaUplodingForFOlder((prevFolders) => {
+      prevFolders.forEach((folder) => {
+        if (folder.Uploading && folder.Uploaded === false) {
+          folder.NetDisconnect = true;
+          folder.Uploading = false;
+        }
+      });
+      return [...prevFolders];
+    });
+  };
 
-      setDetaUplodingForFOlder(updatedFolders);
+  /**
+   * The connection is back: continue the uploads that were stopped by the disconnect.
+   * Folders carry on with the file they stopped at; single files start again.
+   */
+  const handleBackOnline = () => {
+    const folders = detaUplodingForFOlder.filter(
+      (folder) =>
+        folder.NetDisconnect &&
+        !folder.UploadCancel &&
+        folder.Uploaded === false &&
+        folder.FolderID !== 0,
+    );
+    folders.forEach((folder) => {
+      folder.NetDisconnect = false;
+      folder.Uploading = true;
+    });
+    if (folders.length > 0) {
+      setDetaUplodingForFOlder((prevFolders) => [...prevFolders]);
+      folders.forEach((folder) => processArraySequentially(folder));
+    }
+
+    const files = Object.values(tasksAttachments).filter(
+      (task) => task.NetDisconnect && !task.UploadCancel && !task.Uploaded,
+    );
+    if (files.length > 0) {
+      setTasksAttachments((prevTasks) => {
+        const next = { ...prevTasks };
+        files.forEach((task) => {
+          next[task.TaskId] = {
+            ...next[task.TaskId],
+            NetDisconnect: false,
+            UploadingError: false,
+            Progress: 0,
+          };
+        });
+        return next;
+      });
+      // `uploadDocumentsApi` refuses to start while the snapshot says NetDisconnect
+      const snapshot = { ...tasksAttachments };
+      files.forEach((task) => {
+        snapshot[task.TaskId] = { ...task, NetDisconnect: false };
+      });
+      files.forEach((task) =>
+        dispatch(
+          uploadDocumentsApi(
+            navigate,
+            t,
+            task,
+            task.TaskId,
+            setTasksAttachments,
+            snapshot,
+            0,
+            setShowbarupload,
+            showbarupload,
+          ),
+        ),
+      );
     }
   };
 
   /**
-   * Registers/re-registers the `offline` event listener whenever
-   * `tasksAttachments` or `detaUplodingForFOlder` change so
-   * `handleOnlineStatusChange` always closes over the latest state.
+   * Registers the `offline` / `online` listeners. They are registered again whenever the
+   * upload state changes so `handleBackOnline` always sees the latest uploads.
    * Cleans up on unmount or before the next run.
    */
   useEffect(() => {
-    // Listen for online/offline events
-    // window.addEventListener("online", handleOnlineStatusChange);
     window.addEventListener("offline", handleOnlineStatusChange);
-
-    // Cleanup event listeners when the component unmounts
+    window.addEventListener("online", handleBackOnline);
     return () => {
-      // window.removeEventListener("online", handleOnlineStatusChange);
       window.removeEventListener("offline", handleOnlineStatusChange);
+      window.removeEventListener("online", handleBackOnline);
     };
-  }, [tasksAttachments, detaUplodingForFOlder]);
+  }, [tasksAttachments, detaUplodingForFOlder, showbarupload]);
 
   /**
    * Handles a folder selected via the toolbar "New → Upload folder" control.
@@ -3270,65 +3328,66 @@ const DataRoom = () => {
    */
   // this function call for current files which is in the folder
   const processArraySequentially = async (folder) => {
-    let isOnline = navigator.onLine;
-    if (folder.UploadCancel || folder.NetDisconnect) {
-      // Skip the upload for this folder if it's canceled or there's a network disconnect
-      return;
-    }
+    // a pass for this folder is already running, or there is nothing left to do
+    if (folder.UploadCancel || folder.Uploaded || folder.Processing) return;
+    folder.Processing = true;
+    // true when the pass stopped before the last file (cancelled or connection lost)
+    let interrupted = false;
     try {
-      let continueUploading = true; // Flag to control API calls
-      if (folder.FileList.length > 0) {
-        for (const file of folder.FileList) {
-          try {
-            if (
-              folder.Uploaded === false &&
-              folder.UploadCancel === false &&
-              folder.NetDisconnect === false &&
-              continueUploading
-            ) {
-              const result = await dispatch(
-                uploadFile(
-                  navigate,
-                  file,
-                  folder.FolderID,
-                  t,
-                  folder.NetDisconnect,
-                  // cancelToken
-                ),
-              );
-              // Perform other actions with the result
-              folder.UploadedAttachments = folder.UploadedAttachments + 1; // Update the count
-              setDetaUplodingForFOlder((prevFolders) => [...prevFolders]); // Update state
-
-              // You can wait for some time before proceeding to the next item
-              await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait for 1 second
-            } else {
-              continueUploading = false;
-            }
-
-            // Check for network disconnect and stop uploading if it occurs
-            if (!navigator.onLine) {
-              continueUploading = false;
-            }
-
-            // Call your API for the current item
-          } catch (error) {
-            console.error("src/container/DataRoom/DataRoom.js:", error);
-          }
-          // If continueUploading is false, break out of the loop
-          if (!continueUploading) {
-            break;
-          }
+      const files = folder.FileList || [];
+      // where the previous pass stopped, so a resume does not upload files twice
+      for (let index = folder.NextIndex || 0; index < files.length; index++) {
+        if (folder.UploadCancel || folder.NetDisconnect || !navigator.onLine) {
+          interrupted = true;
+          break;
+        }
+        let uploaded = false;
+        try {
+          uploaded =
+            (await dispatch(
+              uploadFile(navigate, files[index], folder.FolderID, t, false),
+            )) === true;
+        } catch (error) {
+          console.error("src/container/DataRoom/DataRoom.jsx:", error);
+        }
+        // a file that failed because the connection dropped is tried again on resume
+        if (!uploaded && !navigator.onLine) {
+          interrupted = true;
+          break;
+        }
+        folder.NextIndex = index + 1;
+        if (uploaded) {
+          // only files that really reached the server are counted
+          folder.UploadedAttachments = folder.UploadedAttachments + 1;
+          setDetaUplodingForFOlder((prevFolders) => [...prevFolders]);
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         }
       }
 
       setDirectoryNames("");
-      folder.Uploaded = true;
-      folder.Uploading = false;
-      setDetaUplodingForFOlder((prevFolders) => [...prevFolders]);
-      // All API calls are complete, you can perform other actions here
+      if (!interrupted) {
+        folder.Uploaded = true;
+        folder.Uploading = false;
+      } else if (!folder.UploadCancel) {
+        folder.NetDisconnect = true;
+        folder.Uploading = false;
+      }
     } catch (error) {
-      console.error("src/container/DataRoom/DataRoom.js:", error);
+      console.error("src/container/DataRoom/DataRoom.jsx:", error);
+    } finally {
+      folder.Processing = false;
+      setDetaUplodingForFOlder((prevFolders) => [...prevFolders]);
+    }
+    // The connection came back while this pass was still stopping: carry on now.
+    if (
+      interrupted &&
+      folder.NetDisconnect &&
+      !folder.UploadCancel &&
+      navigator.onLine
+    ) {
+      folder.NetDisconnect = false;
+      folder.Uploading = true;
+      processArraySequentially(folder);
     }
   };
 
@@ -3353,7 +3412,13 @@ const DataRoom = () => {
             folder.Uploading === false &&
             folder.FolderID === 0,
         );
-        if (existingIndex >= 0) {
+        // the folder that was just created is the last one the reducer stored; the
+        // position in the upload list says nothing about the position in this array
+        const createdFolder =
+          DataRoomReducer.CreatedFoldersArray[
+            DataRoomReducer.CreatedFoldersArray.length - 1
+          ];
+        if (existingIndex >= 0 && createdFolder) {
           if (
             detaUplodingForFOlder[existingIndex].Uploaded === false &&
             detaUplodingForFOlder[existingIndex].UploadCancel === false &&
@@ -3361,11 +3426,8 @@ const DataRoom = () => {
           ) {
             const updatedFolder = {
               ...detaUplodingForFOlder[existingIndex],
-              FolderName:
-                DataRoomReducer.CreatedFoldersArray[existingIndex].FolderName, // Set the new folder name here
-              FolderID: parseInt(
-                DataRoomReducer.CreatedFoldersArray[existingIndex].FolderID,
-              ), // Set the new folder ID here
+              FolderName: createdFolder.FolderName, // Set the new folder name here
+              FolderID: parseInt(createdFolder.FolderID), // Set the new folder ID here
               Uploading: true,
             };
             // Update the last object's FolderID with dynamicData
@@ -3438,7 +3500,7 @@ const DataRoom = () => {
       setCanselingDetaUplodingForFOlder(true);
     } else {
       setDetaUplodingForFOlder([]);
-      setTasksAttachments([]);
+      setTasksAttachments({});
       setShowbarupload(false);
       dispatch(CreateFolderEmpty());
     }
@@ -3453,19 +3515,17 @@ const DataRoom = () => {
    * @param {*} data - Unused; kept for API consistency with the modal callback.
    */
   const CanceUploadinFromModalTrue = async (data) => {
-    const dataArray = Object.values(tasksAttachments);
-    await dataArray.map((data, index) => {
-      data.axiosCancelToken.cancel(t("Upload-canceled"));
+    Object.values(tasksAttachments).forEach((task) => {
+      task.axiosCancelToken?.cancel(t("Upload-canceled"));
     });
-    detaUplodingForFOlder.map((data, index) => {
-      data.UploadCancel = true;
-      data.Uploading = false;
-      return data;
+    detaUplodingForFOlder.forEach((folder) => {
+      folder.UploadCancel = true;
+      folder.Uploading = false;
     });
     dispatch(CreateFolderEmpty());
 
     setDetaUplodingForFOlder([]);
-    setTasksAttachments([]);
+    setTasksAttachments({});
     setShowbarupload(false);
     setCanselingDetaUplodingForFOlder(false);
   };
