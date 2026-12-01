@@ -771,7 +771,8 @@ const raiseUnRaisedFail = (message) => {
   };
 };
 
-const raiseUnRaisedHandMainApi = (navigate, t, data) => {
+// onSuccess: called after RaiseUnRaiseHand answered _01 (callers use it to change the icon only once the API went through)
+const raiseUnRaisedHandMainApi = (navigate, t, data, onSuccess = null) => {
   return (dispatch) => {
     // Refuse to send a request the server cannot match to anyone.
     //
@@ -800,7 +801,7 @@ const raiseUnRaisedHandMainApi = (navigate, t, data) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(raiseUnRaisedHandMainApi(navigate, t, data));
+          dispatch(raiseUnRaisedHandMainApi(navigate, t, data, onSuccess));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (
@@ -819,6 +820,7 @@ const raiseUnRaisedHandMainApi = (navigate, t, data) => {
                   t(""),
                 ),
               );
+              onSuccess?.();
             } else if (
               response.data.responseResult.responseMessage
                 .toLowerCase()
@@ -1853,7 +1855,8 @@ const muteUnmuteSelfFail = (message) => {
   };
 };
 
-const muteUnMuteSelfMainApi = (navigate, t, data, check) => {
+// onSuccess: called after MuteUnMuteSelf answered _01
+const muteUnMuteSelfMainApi = (navigate, t, data, check, onSuccess = null) => {
   return (dispatch) => {
     dispatch(muteUnmuteSelfInit());
     let form = new FormData();
@@ -1864,7 +1867,7 @@ const muteUnMuteSelfMainApi = (navigate, t, data, check) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(muteUnMuteSelfMainApi(navigate, t, data, check));
+          dispatch(muteUnMuteSelfMainApi(navigate, t, data, check, onSuccess));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (
@@ -1884,6 +1887,7 @@ const muteUnMuteSelfMainApi = (navigate, t, data, check) => {
                   t(""),
                 ),
               );
+              onSuccess?.();
             } else if (
               response.data.responseResult.responseMessage
                 .toLowerCase()
@@ -1944,7 +1948,8 @@ const hideUnhideSelfFail = (message) => {
   };
 };
 
-const hideUnhideSelfMainApi = (navigate, t, data, check) => {
+// onSuccess: called after HideUnHideVideo answered _01
+const hideUnhideSelfMainApi = (navigate, t, data, check, onSuccess = null) => {
   return (dispatch) => {
     dispatch(hideUnhideSelfInit());
     let form = new FormData();
@@ -1955,7 +1960,7 @@ const hideUnhideSelfMainApi = (navigate, t, data, check) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(hideUnhideSelfMainApi(navigate, t, data, check));
+          dispatch(hideUnhideSelfMainApi(navigate, t, data, check, onSuccess));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (
@@ -1976,6 +1981,7 @@ const hideUnhideSelfMainApi = (navigate, t, data, check) => {
                   t(""),
                 ),
               );
+              onSuccess?.();
             } else if (
               response.data.responseResult.responseMessage
                 .toLowerCase()
@@ -2082,8 +2088,27 @@ const getVideoCallParticipantGuestFail = (message) => {
   };
 };
 
-const getVideoCallParticipantsGuestMainApi = (Data, navigate, t) => {
+// Last GetVideoCallParticipants request per room: the same room is not requested again within this window
+// (a double MQTT, a re-mount or two triggers for one event must still hit the API once)
+const GUEST_PARTICIPANTS_DEDUPE_MS = 2000;
+const recentGuestParticipantsRequests = new Map();
+
+const getVideoCallParticipantsGuestMainApi = (
+  Data,
+  navigate,
+  t,
+  isRetry = false,
+) => {
   return (dispatch) => {
+    if (!isRetry) {
+      const roomKey = String(Data?.RoomID);
+      const now = Date.now();
+      const last = recentGuestParticipantsRequests.get(roomKey);
+      if (last && now - last < GUEST_PARTICIPANTS_DEDUPE_MS) {
+        return;
+      }
+      recentGuestParticipantsRequests.set(roomKey, now);
+    }
     dispatch(getVideoCallParticipantGuestInit());
     let form = new FormData();
     form.append(
@@ -2096,7 +2121,7 @@ const getVideoCallParticipantsGuestMainApi = (Data, navigate, t) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(getVideoCallParticipantsGuestMainApi(Data, navigate, t));
+          dispatch(getVideoCallParticipantsGuestMainApi(Data, navigate, t, true));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (

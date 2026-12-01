@@ -89,6 +89,19 @@ img.handle-close {
   box-shadow: 0px 4px 4px 0px #00000040;
 }
 
+/* "+N" for the requests beyond the avatars shown: same purple as the "Waiting for Entry" title */
+.avatar-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-left: 4px;
+  font-weight: 700;
+  font-size: 16px;
+  color: #6127d6;
+  white-space: nowrap;
+}
+
 .text {
   font-weight: 600;
   font-size: 12px;

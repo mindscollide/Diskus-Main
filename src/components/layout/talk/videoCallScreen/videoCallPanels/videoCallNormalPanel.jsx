@@ -2485,24 +2485,22 @@ const VideoPanelNormal = () => {
                           {participantsVisible && (
                             <div className='Participants-Lists'>
                               <>
-                                <Row>
-                                  <Col lg={10} md={10} sm={10}>
-                                    <p className='Participant-name-title'>
-                                      {t("Participants")}
-                                    </p>
-                                  </Col>
-                                  <Col lg={2} md={2} sm={2}>
-                                    <img
-                                      draggable={false}
-                                      src={BlackCrossIcon}
-                                      alt=''
-                                      className={"cursor-pointer"}
-                                      width='8px'
-                                      height='8px'
-                                      onClick={closeParticipantsList}
-                                    />
-                                  </Col>
-                                </Row>
+                                {/* Title row stays on top; only the list below it scrolls */}
+                                <div className='Participants-head'>
+                                  <p className='Participant-name-title'>
+                                    {t("Participants")}
+                                  </p>
+                                  <img
+                                    draggable={false}
+                                    src={BlackCrossIcon}
+                                    alt=''
+                                    className={"cursor-pointer"}
+                                    width='8px'
+                                    height='8px'
+                                    onClick={closeParticipantsList}
+                                  />
+                                </div>
+                                <div className='Participants-body'>
                                 {allParticipant.length > 0 &&
                                   allParticipant.map((participant, index) => {
                                     console.log(participant, "checkcheck");
@@ -2567,6 +2565,7 @@ const VideoPanelNormal = () => {
                                       </>
                                     );
                                   })}
+                                </div>
                               </>
                             </div>
                           )}
@@ -2584,24 +2583,22 @@ const VideoPanelNormal = () => {
                           {participantsVisible && (
                             <div className='Participants-Lists'>
                               <>
-                                <Row>
-                                  <Col lg={10} md={10} sm={10}>
-                                    <p className='Participant-name-title'>
-                                      {t("Participants")}
-                                    </p>
-                                  </Col>
-                                  <Col lg={2} md={2} sm={2}>
-                                    <img
-                                      draggable={false}
-                                      src={BlackCrossIcon}
-                                      alt=''
-                                      className={"cursor-pointer"}
-                                      width='8px'
-                                      height='8px'
-                                      onClick={closeParticipantsList}
-                                    />
-                                  </Col>
-                                </Row>
+                                {/* Title row stays on top; only the list below it scrolls */}
+                                <div className='Participants-head'>
+                                  <p className='Participant-name-title'>
+                                    {t("Participants")}
+                                  </p>
+                                  <img
+                                    draggable={false}
+                                    src={BlackCrossIcon}
+                                    alt=''
+                                    className={"cursor-pointer"}
+                                    width='8px'
+                                    height='8px'
+                                    onClick={closeParticipantsList}
+                                  />
+                                </div>
+                                <div className='Participants-body'>
                                 {(() => {
                                   // GetPresentationParticipants_SUCCESS stores
                                   // the whole responseResult ({participantList,
@@ -2667,6 +2664,7 @@ const VideoPanelNormal = () => {
                                     ))
                                   );
                                 })()}
+                                </div>
                               </>
                             </div>
                           )}

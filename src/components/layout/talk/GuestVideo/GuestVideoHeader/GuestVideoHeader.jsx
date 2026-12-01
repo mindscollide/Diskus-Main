@@ -60,7 +60,7 @@ const GuestVideoHeader = ({
   extractMeetingTitle,
   roomId,
   videoUrlName,
-  mediaCommand,
+  mediaApplierRef,
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -155,17 +155,24 @@ const GuestVideoHeader = ({
       RoomID: String(getRoomId),
     };
     dispatch(getVideoCallParticipantsGuestMainApi(Data, navigate, t));
-    if (videoCameraGuest) {
-      setIsVideoOn(true);
-    } else {
-      setIsVideoOn(false);
-    }
-    if (voiceControle) {
-      setMicOn(true);
-    } else {
-      setMicOn(false);
-    }
   }, []);
+
+  // The icons start from what the iframe really starts with: its URL (the Zoom app reads isMute / isHideCamera from it on load).
+  // Redux flags can change between the URL being built and this header mounting, which made icons disagree with the Zoom controls.
+  useEffect(() => {
+    let urlMute = null;
+    let urlHide = null;
+    try {
+      const params = new URL(videoUrlName).searchParams;
+      if (params.has("isMute")) urlMute = params.get("isMute") === "true";
+      if (params.has("isHideCamera"))
+        urlHide = params.get("isHideCamera") === "true";
+    } catch {
+      // no usable URL yet: fall back to the flags
+    }
+    setIsVideoOn(urlHide ?? Boolean(videoCameraGuest));
+    setMicOn(urlMute ?? Boolean(voiceControle));
+  }, [videoUrlName]);
 
   useEffect(() => {
     if (
@@ -321,27 +328,45 @@ const GuestVideoHeader = ({
     sessionStorage.setItem("enableVideo", flag);
   };
 
-  // Presentation join / stop: the iframe stays loaded (like a participant's), so mic and camera go to it with postMessage
-  useEffect(() => {
-    if (!mediaCommand) return;
-    const post = (message) =>
-      frameRef.current?.contentWindow?.postMessage(message, "*");
-    if (typeof mediaCommand.mute === "boolean") {
-      // "MicOn" mutes and "MicOff" unmutes in the Zoom iframe
-      post(mediaCommand.mute ? "MicOn" : "MicOff");
-      setMicOn(mediaCommand.mute);
-      sessionStorage.setItem("MicOff", mediaCommand.mute);
-    }
-    if (typeof mediaCommand.hideCamera === "boolean") {
-      const hide = mediaCommand.hideCamera;
-      if (isZoomEnabled) {
-        post(hide ? "VidOn" : "VidOff");
-      } else {
-        post(hide ? "VidOff" : "VidOn");
+  // Presentation join / stop: the iframe stays loaded (like a participant's). The call component runs this only AFTER the matching API
+  // (JoinGuestPresenterView, HideUnHideVideo, MuteUnMuteSelf, RaiseUnRaiseHand) answered, so an icon and the iframe change together, never earlier
+  const [, setMediaTick] = useState(0);
+  // This header's own latest applier, so unmounting only clears the shared ref when it still points at this header (a remount registers its own first)
+  const ownApplierRef = useRef(null);
+  if (mediaApplierRef) {
+    mediaApplierRef.current = ownApplierRef.current = (command) => {
+      const post = (message) =>
+        frameRef.current?.contentWindow?.postMessage(message, "*");
+      if (typeof command.mute === "boolean") {
+        // "MicOn" mutes and "MicOff" unmutes in the Zoom iframe
+        post(command.mute ? "MicOn" : "MicOff");
+        setMicOn(command.mute);
+        sessionStorage.setItem("MicOff", command.mute);
       }
-      setIsVideoOn(hide);
-    }
-  }, [mediaCommand?.id]);
+      if (typeof command.hideCamera === "boolean") {
+        const hide = command.hideCamera;
+        if (isZoomEnabled) {
+          post(hide ? "VidOn" : "VidOff");
+        } else {
+          post(hide ? "VidOff" : "VidOn");
+        }
+        setIsVideoOn(hide);
+      }
+      if (command.lowerHand) {
+        setIsRaiseHand(false);
+      }
+      // Re-render so values read from sessionStorage (share-screen lock) are fresh
+      setMediaTick((n) => n + 1);
+    };
+  }
+  useEffect(
+    () => () => {
+      if (mediaApplierRef && mediaApplierRef.current === ownApplierRef.current) {
+        mediaApplierRef.current = null;
+      }
+    },
+    [],
+  );
 
   // Someone else is sharing (VIDEO_SHARING_ENABLED): only one share at a time
   const someoneElseSharing = useSelector(
@@ -627,6 +652,7 @@ const GuestVideoHeader = ({
             )}
           </div>
 
+          {/* Layout icon is hidden for now
           <div className="Guest-Icons-state">
             {isSpeakerView ? (
               <>
@@ -646,6 +672,7 @@ const GuestVideoHeader = ({
               </>
             )}
           </div>
+          */}
           <div className="Guest-Icons-state-Participant">
             {isParticipant ? (
               <>
@@ -657,24 +684,22 @@ const GuestVideoHeader = ({
                   />
                 </Tooltip>
                 <div className="New-List-Participants">
-                  <Row>
-                    <Col lg={10} md={10} sm={10}>
-                      <p className="guest-Participant-name-title">
-                        {t("Participants")}
-                      </p>
-                    </Col>
-                    <Col lg={2} md={2} sm={2}>
-                      <img
-                        draggable={false}
-                        src={BlackCrossIcon}
-                        alt=""
-                        className="cursor-pointer"
-                        width="8px"
-                        height="8px"
-                        onClick={() => setIsParticipant(false)}
-                      />
-                    </Col>
-                  </Row>
+                  {/* Title row stays at the top while the list scrolls */}
+                  <div className="guest-participants-head">
+                    <p className="guest-Participant-name-title">
+                      {t("Participants")}
+                    </p>
+                    <img
+                      draggable={false}
+                      src={BlackCrossIcon}
+                      alt=""
+                      className="cursor-pointer"
+                      width="8px"
+                      height="8px"
+                      onClick={() => setIsParticipant(false)}
+                    />
+                  </div>
+                  <div className="guest-participants-body">
                   {allParticipantGuest.length > 0 &&
                     allParticipantGuest.map((participant) => {
                       // for raising hand show on specific participant
@@ -744,6 +769,7 @@ const GuestVideoHeader = ({
                         </div>
                       );
                     })}
+                  </div>
                 </div>
               </>
             ) : (

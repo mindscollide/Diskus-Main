@@ -137,8 +137,8 @@ const GuestVideoCall = () => {
   const [autoJoinSignal, setAutoJoinSignal] = useState(0);
   // Bumped when a meeting-video guest moves into the presentation (same roomId, so roomId alone cannot remount the header)
   const [callSessionKey, setCallSessionKey] = useState(0);
-  // Mic/camera command for the header when the iframe stays as it is (presentation join / stop): {id, mute, hideCamera}
-  const [mediaCommand, setMediaCommand] = useState(null);
+  // The header registers a function here that changes its mic/camera/hand icons and sends them to the iframe (used while the iframe stays loaded)
+  const mediaApplierRef = useRef(null);
   // let viewState = sessionStorage.getItem("viewState");
 
   const [actionValue, setActionValue] = useState("");
@@ -403,11 +403,8 @@ const GuestVideoCall = () => {
                       setCallSessionKey((k) => k + 1);
                     } else {
                       // Same session and user, like a participant: the iframe stays, only mic and camera are sent to it
-                      setMediaCommand((c) => ({
-                        id: (c?.id || 0) + 1,
-                        mute: true,
-                        hideCamera: true,
-                      }));
+                      // JoinGuestPresenterView (IsMuted/HideVideo true) already answered, so the icons may change now
+                      mediaApplierRef.current?.({ mute: true, hideCamera: true });
                       // No header remount here, so the participants list is fetched once, directly (a reload path gets it from the remounted header)
                       dispatch(
                         getVideoCallParticipantsGuestMainApi(
@@ -462,17 +459,16 @@ const GuestVideoCall = () => {
               dispatch(setVoiceControleGuest(false));
               dispatch(setVideoCameraGuest(true));
               setRoomId(meetingRoomId);
-              if (!isSameVideoSession(videoUrlRef.current, meetingVideoUrl)) {
+              const keepIframe = isSameVideoSession(
+                videoUrlRef.current,
+                meetingVideoUrl,
+              );
+              if (!keepIframe) {
                 // The iframe is on another session or user: switch it back (it reloads)
                 setVideoUrl(meetingVideoUrl);
                 setCallSessionKey((k) => k + 1);
               } else {
                 // Same session and user, like a participant: the iframe stays, only mic and camera are sent to it
-                setMediaCommand((c) => ({
-                  id: (c?.id || 0) + 1,
-                  mute: false,
-                  hideCamera: true,
-                }));
                 // No header remount here, so the participants list is fetched once, directly (a reload path gets it from the remounted header)
                 dispatch(
                   getVideoCallParticipantsGuestMainApi(
@@ -486,29 +482,53 @@ const GuestVideoCall = () => {
                 sessionStorage.getItem("GuestUserID"),
               );
               const meetingId = Number(sessionStorage.getItem("MeetingId"));
-              // Camera off, mic on (not muted), hand down: the backend learns the guest's state in the meeting video
+              // Camera off, mic on (not muted), hand down: each icon (and the iframe) changes only after its own API answered
+              // (when the iframe reloads instead, it starts from the URL and the header follows the URL)
               dispatch(
-                hideUnhideSelfMainApi(navigate, t, {
-                  RoomID: meetingRoomId,
-                  HideVideo: true,
-                  UID: meetingGuestUid,
-                  MeetingID: meetingId,
-                }),
+                hideUnhideSelfMainApi(
+                  navigate,
+                  t,
+                  {
+                    RoomID: meetingRoomId,
+                    HideVideo: true,
+                    UID: meetingGuestUid,
+                    MeetingID: meetingId,
+                  },
+                  undefined,
+                  () => {
+                    if (keepIframe) mediaApplierRef.current?.({ hideCamera: true });
+                  },
+                ),
               );
               dispatch(
-                muteUnMuteSelfMainApi(navigate, t, {
-                  RoomID: meetingRoomId,
-                  IsMuted: false,
-                  UID: meetingGuestUid,
-                  MeetingID: meetingId,
-                }),
+                muteUnMuteSelfMainApi(
+                  navigate,
+                  t,
+                  {
+                    RoomID: meetingRoomId,
+                    IsMuted: false,
+                    UID: meetingGuestUid,
+                    MeetingID: meetingId,
+                  },
+                  undefined,
+                  () => {
+                    if (keepIframe) mediaApplierRef.current?.({ mute: false });
+                  },
+                ),
               );
               dispatch(
-                raiseUnRaisedHandMainApi(navigate, t, {
-                  RoomID: meetingRoomId,
-                  UID: meetingGuestUid,
-                  IsHandRaised: false,
-                }),
+                raiseUnRaisedHandMainApi(
+                  navigate,
+                  t,
+                  {
+                    RoomID: meetingRoomId,
+                    UID: meetingGuestUid,
+                    IsHandRaised: false,
+                  },
+                  () => {
+                    if (keepIframe) mediaApplierRef.current?.({ lowerHand: true });
+                  },
+                ),
               );
             } else {
               // The presentation is over, so refresh must not call a leave API
@@ -996,7 +1016,7 @@ const GuestVideoCall = () => {
             key={`${roomId}-${callSessionKey}`}
             videoUrlName={videoUrl}
             roomId={roomId}
-            mediaCommand={mediaCommand}
+            mediaApplierRef={mediaApplierRef}
           />
         </>
       ) : guestVideoNavigationData === 3 ? (

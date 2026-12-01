@@ -18,7 +18,7 @@ import "./GuestVideoScreen.css";
  * @param {string} roomId - The video room identifier forwarded to
  *   `GuestVideoHeader` for use in API calls such as mute-self and end-call.
  */
-const GuestVideoScreen = ({ videoUrlName, roomId, mediaCommand }) => {
+const GuestVideoScreen = ({ videoUrlName, roomId, mediaApplierRef }) => {
   const frameRef = useRef(null);
   // let videoUrl = sessionStorage.getItem("videoUrl");
   // let roomId = sessionStorage.getItem("roomId");
@@ -43,7 +43,7 @@ const GuestVideoScreen = ({ videoUrlName, roomId, mediaCommand }) => {
           videoUrlName={videoUrlName}
           extractMeetingTitle={meetingTitle}
           roomId={roomId}
-          mediaCommand={mediaCommand}
+          mediaApplierRef={mediaApplierRef}
         />
       </Container>
     </>

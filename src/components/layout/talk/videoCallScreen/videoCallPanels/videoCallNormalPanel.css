@@ -173,30 +173,53 @@ body[dir="rtl"] .videoCallScreen {
 .Participants-Lists {
   background: #fff;
   border-radius: 4px;
-  padding: 10px 10px;
+  /* padding lives on the title row and the list, so only the list scrolls */
+  padding: 0;
   position: absolute;
   width: 270px;
   top: 51px;
   right: 50px;
   height: auto;
-  max-height: 190px;
+  max-height: 260px;
   box-shadow: 0 0 10px 2px rgba(0, 0, 0, 0.1);
-  /* vertical scroll only: the header Row's negative margins overflow sideways */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* Title row: fixed on top, the scrollbar starts below it (same design as the guest participants list) */
+.Participants-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid #eef0fb;
+}
+.Participants-head .Participant-name-title {
+  margin: 0;
+}
+.Participants-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 8px 12px 10px;
 }
 body[dir="rtl"] .Participants-Lists {
   background: #fff !important;
   border-radius: 4px !important;
-  padding: 10px 10px !important;
+  padding: 0 !important;
   position: absolute !important;
   width: 270px !important;
   top: 39px !important;
   height: auto !important;
-  max-height: 190px !important;
+  max-height: 260px !important;
   box-shadow: 0 0 10px 2px rgba(0, 0, 0, 0.1);
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
   right: auto !important;
   left: 158px;
 }
@@ -212,7 +235,7 @@ body[dir="rtl"] .Participants-Lists {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 .participantModal_info {
   flex: 1 1 auto;

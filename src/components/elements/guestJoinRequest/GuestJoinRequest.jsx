@@ -19,6 +19,9 @@ import {
   setAdmittedParticipant,
 } from "../../../store/actions/Guest_Video";
 
+// Avatars shown in the "Multiple people want to join" popup before the rest become "+N"
+const MAX_POPUP_AVATARS = 3;
+
 const GuestJoinRequest = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -345,15 +348,24 @@ const GuestJoinRequest = () => {
           <Card className={styles["card-ui-400"]}>
             <div className={styles["content-section"]}>
               <div className={styles["avatars"]}>
-                {waitingOnParticipant.map((participantData, index) => {
-                  return (
-                    <img
-                      src={ProfileIcon}
-                      alt="Avatar 1"
-                      className={styles["avatar"]}
-                    />
-                  );
-                })}
+                {/* At most 3 avatars; everyone else is counted in a purple "+N" */}
+                {waitingOnParticipant
+                  .slice(0, MAX_POPUP_AVATARS)
+                  .map((participantData, index) => {
+                    return (
+                      <img
+                        key={participantData?.guid ?? index}
+                        src={ProfileIcon}
+                        alt="Avatar 1"
+                        className={styles["avatar"]}
+                      />
+                    );
+                  })}
+                {waitingOnParticipant.length > MAX_POPUP_AVATARS && (
+                  <span className={styles["avatar-count"]}>
+                    +{waitingOnParticipant.length - MAX_POPUP_AVATARS}
+                  </span>
+                )}
               </div>
               <p className={styles["text"]}>
                 {t("Multiple-people-want-to-join-the-meeting")}
