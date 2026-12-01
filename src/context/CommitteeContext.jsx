@@ -69,16 +69,16 @@ export const CommitteeProvider = ({ children }) => {
   const committeeProposedMeetingStatusProposedMqttData = useSelector(
     (state) => state.CommitteeReducer.committeeProposedMeeting,
   );
-  const { CommitteeMeetingMQTT, MeetingStatusSocket, MeetingStatusEnded } =
-    useSelector((state) => state.meetingIdReducer);
-
   const meetingStatusProposedMqttData = useSelector(
     (state) => state.NewMeetingreducer.meetingStatusProposedMqttData,
   );
+  const { CommitteeMeetingMQTT, MeetingStatusSocket, MeetingStatusEnded } =
+    useSelector((state) => state.meetingIdReducer);
 
-    const removeProposedMeetingState = useSelector(
-      (state) => state.NewMeetingreducer.removeProposedMeetingFromList,
-    );
+
+  const removeProposedMeetingState = useSelector(
+    (state) => state.NewMeetingreducer.removeProposedMeetingFromList,
+  );
 
   // =========================
   // STATE
@@ -143,9 +143,9 @@ export const CommitteeProvider = ({ children }) => {
 
   const [startMeetingButton, setStartMeetingButton] = useState([]);
 
-  const [participantProposedMeetingEmailRouteData, setParticipantProposedMeetingEmailRouteData]= useState(null);
+  const [participantProposedMeetingEmailRouteData, setParticipantProposedMeetingEmailRouteData] = useState(null);
 
-   const [organizerProposedMeetingEmailRouteData, setOrganizerProposedMeetingEmailRouteData]= useState(null)
+  const [organizerProposedMeetingEmailRouteData, setOrganizerProposedMeetingEmailRouteData] = useState(null)
 
   // =========================
   // HELPERS (same pattern)
@@ -518,10 +518,26 @@ export const CommitteeProvider = ({ children }) => {
     ) {
       try {
         const updateMeetingData = async () => {
-          const { meeting, committeeID } =
+          const { meeting, committeeID, groupID, standardMeetingType } =
             committeeProposedMeetingStatusProposedMqttData;
+          // Only a committee meeting may land in the Committee Proposed tab.
+          // Without a real committee id (e.g. a Group meeting payload, where
+          // both ids are undefined/0) never match, and compare as numbers.
+          if (!meeting?.pK_MDID) return;
+          // standardMeetingType: 3 = Committee, 4 = Group
+          if (
+            (standardMeetingType !== undefined && standardMeetingType !== 3) ||
+            (groupID && !committeeID)
+          )
+            return;
+          // committeeID 0 / -1 means "no committee" (e.g. Group meeting)
+          if (
+            !Number(committeeID) ||
+            Number(committeeID) === -1 ||
+            Number(committeeID) !== Number(committeeInfo?.committeeID)
+          )
+            return;
 
-     
 
           const indexToUpdate = committeeProposedMeetingData.findIndex(
             (obj) => obj.pK_MDID === meeting.pK_MDID,
@@ -602,69 +618,116 @@ export const CommitteeProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [MeetingStatusSocket]);
 
+  // useEffect(() => {
+  //   if (
+  //     meetingStatusProposedMqttData !== null &&
+  //     meetingStatusProposedMqttData !== undefined
+  //   ) {
+  //     try {
+  //       const updateMeetingData = async () => {
+  //         let meetingData = meetingStatusProposedMqttData;
+
+  //         const indexToUpdate = committeeProposedMeetingData.findIndex(
+  //           (obj) => obj.pK_MDID === meetingData.pK_MDID,
+  //         );
+
+  //         // Fetching unpublished meeting data
+  //         let getMeetingDataArray = await getAllUnpublishedMeetingData(
+  //           [meetingData],
+  //           1,
+  //         );
+
+  //         // Assuming getMeetingDataArray is an array with a single object
+  //         const getMeetingData = getMeetingDataArray[0];
+  //         // Check if the meeting exists in the current meetingsRecords
+
+  //         if (indexToUpdate !== -1) {
+  //           let updatedRows = [...committeeProposedMeetingData];
+
+  //           // This poll-response event is broadcast to every connected
+  //           // user, not just the one who voted. The vote count in
+  //           // getMeetingData is correct for everyone, but its isVoted flag
+  //           // reflects the sender's vote — applying it as-is would flip
+  //           // other users' Vote button to Voted too. Only trust isVoted
+  //           // when the logged-in user is the one who actually voted.
+  //           let currentUserID = Number(localStorage.getItem("userID"));
+  //           let mergedMeetingData =
+  //             Number(meetingData.senderID) !== currentUserID
+  //               ? {
+  //                   ...getMeetingData,
+  //                   meetingPoll: {
+  //                     ...getMeetingData.meetingPoll,
+  //                     isVoted: updatedRows[indexToUpdate]?.meetingPoll?.isVoted,
+  //                   },
+  //                 }
+  //               : getMeetingData;
+
+  //           updatedRows[indexToUpdate] = mergedMeetingData;
+
+  //           setCommitteeProposedMeetingData(updatedRows);
+  //         } else {
+  //           let updatedRows = [getMeetingData, ...committeeProposedMeetingData];
+
+  //           setCommitteeProposedMeetingData(updatedRows);
+  //           setCommitteeProposedMeetingDataRecord((prev) => prev + 1);
+  //         }
+  //       };
+  //       updateMeetingData();
+  //       dispatch(meetingStatusProposedMqtt(null));
+  //     } catch (error) {
+  //       console.error("src/context/CommitteeContext.js:", error);
+  //     }
+  //   }
+  // }, [meetingStatusProposedMqttData]);
+
+  // Shared proposed-meeting event (broadcast for Main/Committee/Group).
+  // Here it may only UPDATE a meeting already in this committee's Proposed
+  // list (e.g. poll votes) — never add one. New committee meetings are added
+  // by committeeProposedMeetingAction above.
   useEffect(() => {
-    if (
-      meetingStatusProposedMqttData !== null &&
-      meetingStatusProposedMqttData !== undefined
-    ) {
+    if (meetingStatusProposedMqttData == null) return;
+
+    const meetingData = meetingStatusProposedMqttData;
+    const exists = committeeProposedMeetingData.some(
+      (obj) => Number(obj.pK_MDID) === Number(meetingData.pK_MDID),
+    );
+    if (!exists) return;
+
+    const updateMeetingData = async () => {
       try {
-        const updateMeetingData = async () => {
-          let meetingData = meetingStatusProposedMqttData;
+        const getMeetingDataArray = await getAllUnpublishedMeetingData(
+          [meetingData],
+          1,
+        );
+        const getMeetingData = getMeetingDataArray?.[0];
+        if (!getMeetingData) return;
 
-          const indexToUpdate = committeeProposedMeetingData.findIndex(
-            (obj) => obj.pK_MDID === meetingData.pK_MDID,
-          );
-
-          // Fetching unpublished meeting data
-          let getMeetingDataArray = await getAllUnpublishedMeetingData(
-            [meetingData],
-            1,
-          );
-
-          // Assuming getMeetingDataArray is an array with a single object
-          const getMeetingData = getMeetingDataArray[0];
-          // Check if the meeting exists in the current meetingsRecords
-
-          if (indexToUpdate !== -1) {
-            let updatedRows = [...committeeProposedMeetingData];
-
-            // This poll-response event is broadcast to every connected
-            // user, not just the one who voted. The vote count in
-            // getMeetingData is correct for everyone, but its isVoted flag
-            // reflects the sender's vote — applying it as-is would flip
-            // other users' Vote button to Voted too. Only trust isVoted
-            // when the logged-in user is the one who actually voted.
-            let currentUserID = Number(localStorage.getItem("userID"));
-            let mergedMeetingData =
-              Number(meetingData.senderID) !== currentUserID
-                ? {
-                    ...getMeetingData,
-                    meetingPoll: {
-                      ...getMeetingData.meetingPoll,
-                      isVoted: updatedRows[indexToUpdate]?.meetingPoll?.isVoted,
-                    },
-                  }
-                : getMeetingData;
-
-            updatedRows[indexToUpdate] = mergedMeetingData;
-
-            setCommitteeProposedMeetingData(updatedRows);
-          } else {
-            let updatedRows = [getMeetingData, ...committeeProposedMeetingData];
-
-            setCommitteeProposedMeetingData(updatedRows);
-            setCommitteeProposedMeetingDataRecord((prev) => prev + 1);
-          }
-        };
-        updateMeetingData();
-        dispatch(meetingStatusProposedMqtt(null));
+        // The poll-response event goes to every user; only trust isVoted
+        // when the logged-in user is the one who voted.
+        const currentUserID = Number(localStorage.getItem("userID"));
+        setCommitteeProposedMeetingData((prev) =>
+          prev.map((obj) => {
+            if (Number(obj.pK_MDID) !== Number(meetingData.pK_MDID)) return obj;
+            return Number(meetingData.senderID) !== currentUserID
+              ? {
+                  ...getMeetingData,
+                  meetingPoll: {
+                    ...getMeetingData.meetingPoll,
+                    isVoted: obj?.meetingPoll?.isVoted,
+                  },
+                }
+              : getMeetingData;
+          }),
+        );
       } catch (error) {
         console.error("src/context/CommitteeContext.js:", error);
       }
-    }
+    };
+    updateMeetingData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meetingStatusProposedMqttData]);
-  
- useEffect(() => {
+
+  useEffect(() => {
     try {
       if (removeProposedMeetingState !== null) {
         setCommitteeProposedMeetingData((records) => {

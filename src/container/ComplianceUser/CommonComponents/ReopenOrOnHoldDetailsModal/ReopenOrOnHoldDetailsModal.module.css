@@ -10,10 +10,6 @@
   overflow-y: auto;
 }
 
-.customModalWidth {
-  max-width: 1400px !important; /* your desired width */
-  width: 1400px !important;
-}
 
 .detailsBlock {
   margin: 0px 20px 20px 20px;

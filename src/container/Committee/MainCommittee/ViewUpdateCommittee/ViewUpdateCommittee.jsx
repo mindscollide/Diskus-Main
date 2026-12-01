@@ -82,6 +82,34 @@ const ViewUpdateCommittee = ({
     };
   }, [ViewCommitteeID]);
 
+  // Opening the Details tab always loads the latest committee data
+  // (members, status, description may have changed since it was first opened).
+  const handleClickDetailsTab = () => {
+    setCurrentViewCommitteeTabs(1);
+    try {
+      const committeeID = Number(
+        localStorage.getItem("ViewCommitteeID") ||
+          localStorage.getItem("NotifcationClickViewCommitteeID"),
+      );
+      if (!committeeID) return;
+      dispatch(
+        getCommitteesbyCommitteeId(
+          navigate,
+          {
+            CommitteeID: committeeID,
+            OrganizationId: JSON.parse(localStorage.getItem("organizationID")),
+          },
+          t,
+        ),
+      );
+    } catch (error) {
+      console.error(
+        "src/container/Committee/MainCommittee/ViewUpdateCommittee/ViewUpdateCommittee.js:",
+        error,
+      );
+    }
+  };
+
   const handleClose = () => {
     setViewCommitteePage(false);
     setviewVotes(false);
@@ -133,7 +161,7 @@ const ViewUpdateCommittee = ({
                       ? styles["View-committee-details_active"]
                       : styles["View-committee-details"]
                   }
-                  onClick={() => setCurrentViewCommitteeTabs(1)}
+                  onClick={handleClickDetailsTab}
                 />
                 <Button
                   text={t("Tasks")}

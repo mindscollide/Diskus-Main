@@ -18,7 +18,7 @@ const ReopenOrOnHoldDetailsModalECR = () => {
   );
 
   const { isViewDetailsOpen, setIsViewDetailsOpen } = useComplianceContext();
-  
+
 
   const handleCloseButton = () => {
     setIsViewDetailsOpen(false);
@@ -85,7 +85,8 @@ const ReopenOrOnHoldDetailsModalECR = () => {
       modalFooterClassName={"d-block border-0"}
       modalHeaderClassName={"d-block border-0"}
       dialogClassName={styles.customModalWidth}
-      size={undefined}
+      size={"xl"}
+
       ModalTitle={
         <span className={styles.mainHeading}>{t("Reopen-or-onHold")}</span>
       }
@@ -108,15 +109,15 @@ const ReopenOrOnHoldDetailsModalECR = () => {
                     </Col>
                     {item.attachments?.length > 0
                       ? item.attachments.map((file) => (
-                          <Col sm={3} md={3} lg={3}>
-                            <AttachmentViewer
-                              data={file}
-                              name={file.displayFileName}
-                              id={file.fileId}
-                              key={file.fileId}
-                            />
-                          </Col>
-                        ))
+                        <Col sm={3} md={3} lg={3}>
+                          <AttachmentViewer
+                            data={file}
+                            name={file.displayFileName}
+                            id={file.fileId}
+                            key={file.fileId}
+                          />
+                        </Col>
+                      ))
                       : ""}
                   </Row>
                 </Col>

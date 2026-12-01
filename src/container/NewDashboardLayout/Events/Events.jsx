@@ -21,6 +21,7 @@ import {
   GetUpcomingEvents,
   getMeetingStatusfromSocket,
   mqttCurrentMeetingEnded,
+  setMQTTRequestUpcomingEvents,
 } from "../../../store/actions/GetMeetingUserId";
 import { MeetingContext } from "../../../context/MeetingContext";
 import MoreEvents from "./moreEvents/MoreEvents";
@@ -152,6 +153,9 @@ const Events = () => {
 
         // Update state with the final, filtered, sorted events
         setUpComingEvents(filteredEvents);
+        // Consume the MQTT event, otherwise it stays in redux and is re-added
+        // (even after the meeting ended/was removed) every time this mounts
+        dispatch(setMQTTRequestUpcomingEvents(null));
       }
     } catch (error) {
       console.error("src/container/NewDashboardLayout/Events/Events.js:", error);
