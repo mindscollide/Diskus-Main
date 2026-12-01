@@ -75,6 +75,21 @@ import GuestPresentationEnded from "../GuestPresentationEnded/GuestPresentationE
  * guest and participant state in sync. Also performs a cleanup leave-call API
  * call when the page is reloaded mid-session.
  */
+// Two iframe URLs of the same Zoom session and user (only mic/camera/name params differ) need no iframe reload, like a participant's call
+const isSameVideoSession = (a, b) => {
+  try {
+    const x = new URL(a).searchParams;
+    const y = new URL(b).searchParams;
+    return (
+      Boolean(x.get("sessionKey")) &&
+      x.get("sessionKey") === y.get("sessionKey") &&
+      x.get("userGuid") === y.get("userGuid")
+    );
+  } catch {
+    return false;
+  }
+};
+
 const GuestVideoCall = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -121,11 +136,16 @@ const GuestVideoCall = () => {
   const [autoJoinSignal, setAutoJoinSignal] = useState(0);
   // Bumped when a meeting-video guest moves into the presentation (same roomId, so roomId alone cannot remount the header)
   const [callSessionKey, setCallSessionKey] = useState(0);
+  // Mic/camera command for the header when the iframe stays as it is (presentation join / stop): {id, mute, hideCamera}
+  const [mediaCommand, setMediaCommand] = useState(null);
   // let viewState = sessionStorage.getItem("viewState");
 
   const [actionValue, setActionValue] = useState("");
   //video Url state
   const [videoUrl, setVideoUrl] = useState("");
+  // The MQTT handler is bound once, so it reads the current iframe URL through a ref
+  const videoUrlRef = useRef("");
+  videoUrlRef.current = videoUrl;
   console.log(actionValue, "videoUrlvideoUrl");
   // extract meeting ID state
   const [extractMeetingId, setExtractMeetingId] = useState(0);
@@ -181,7 +201,8 @@ const GuestVideoCall = () => {
       console.log(modifiedUrl, "updatedUrlupdatedUrlupdatedUrl");
       setVideoUrl(modifiedUrl); // Update the video URL with the actual name
     }
-  }, [videoUrl, guestName, voiceControle, videoCameraGuest]);
+    // Mic/camera flags are read only when a URL arrives: changing them later must not rewrite the URL (that reloads the iframe); the header sends them with postMessage
+  }, [videoUrl, guestName]);
 
   const onJoinNameChange = (name) => {
     setGuestName(name);
@@ -372,9 +393,21 @@ const GuestVideoCall = () => {
                     dispatch(setVoiceControleGuest(true));
                     dispatch(setVideoCameraGuest(true));
                     setRoomId(String(result?.roomID || presentationRoomId));
-                    if (result?.videoURL) setVideoUrl(result.videoURL);
-                    // Remount the header: mic/camera icons read the off state and GetVideoCallParticipants runs again
-                    setCallSessionKey((k) => k + 1);
+                    if (
+                      result?.videoURL &&
+                      !isSameVideoSession(videoUrlRef.current, result.videoURL)
+                    ) {
+                      // A different session or user: the iframe really has to switch (it reloads)
+                      setVideoUrl(result.videoURL);
+                      setCallSessionKey((k) => k + 1);
+                    } else {
+                      // Same session and user, like a participant: the iframe stays, only mic and camera are sent to it
+                      setMediaCommand((c) => ({
+                        id: (c?.id || 0) + 1,
+                        mute: true,
+                        hideCamera: true,
+                      }));
+                    }
                   },
                   () => {
                     // Stay in the meeting video if the join failed
@@ -416,12 +449,22 @@ const GuestVideoCall = () => {
               sessionStorage.removeItem("guestInPresentation");
               sessionStorage.removeItem("guestPresentationFromVideo");
               sessionStorage.setItem("roomId", meetingRoomId);
-              // Flags are set before the iframe switches so the header remounts with the mic on and the camera off
+              // Flags are set before anything else so a reload (if needed) starts with the mic on and the camera off
               dispatch(setVoiceControleGuest(false));
               dispatch(setVideoCameraGuest(true));
               setRoomId(meetingRoomId);
-              setVideoUrl(meetingVideoUrl);
-              setCallSessionKey((k) => k + 1);
+              if (!isSameVideoSession(videoUrlRef.current, meetingVideoUrl)) {
+                // The iframe is on another session or user: switch it back (it reloads)
+                setVideoUrl(meetingVideoUrl);
+                setCallSessionKey((k) => k + 1);
+              } else {
+                // Same session and user, like a participant: the iframe stays, only mic and camera are sent to it
+                setMediaCommand((c) => ({
+                  id: (c?.id || 0) + 1,
+                  mute: false,
+                  hideCamera: true,
+                }));
+              }
               const meetingGuestUid = String(
                 sessionStorage.getItem("GuestUserID"),
               );
@@ -936,6 +979,7 @@ const GuestVideoCall = () => {
             key={`${roomId}-${callSessionKey}`}
             videoUrlName={videoUrl}
             roomId={roomId}
+            mediaCommand={mediaCommand}
           />
         </>
       ) : guestVideoNavigationData === 3 ? (

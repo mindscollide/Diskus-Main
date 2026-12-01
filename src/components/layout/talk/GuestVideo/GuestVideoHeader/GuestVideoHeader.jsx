@@ -56,7 +56,12 @@ import { withFreshIframeLoad } from "../../../../../commen/functions/urlVideoCal
  * @param {string} videoUrlName - The fully resolved URL of the third-party
  *   video provider iframe that contains the actual video stream.
  */
-const GuestVideoHeader = ({ extractMeetingTitle, roomId, videoUrlName }) => {
+const GuestVideoHeader = ({
+  extractMeetingTitle,
+  roomId,
+  videoUrlName,
+  mediaCommand,
+}) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -315,6 +320,28 @@ const GuestVideoHeader = ({ extractMeetingTitle, roomId, videoUrlName }) => {
     // Persist the new video status to sessionStorage
     sessionStorage.setItem("enableVideo", flag);
   };
+
+  // Presentation join / stop: the iframe stays loaded (like a participant's), so mic and camera go to it with postMessage
+  useEffect(() => {
+    if (!mediaCommand) return;
+    const post = (message) =>
+      frameRef.current?.contentWindow?.postMessage(message, "*");
+    if (typeof mediaCommand.mute === "boolean") {
+      // "MicOn" mutes and "MicOff" unmutes in the Zoom iframe
+      post(mediaCommand.mute ? "MicOn" : "MicOff");
+      setMicOn(mediaCommand.mute);
+      sessionStorage.setItem("MicOff", mediaCommand.mute);
+    }
+    if (typeof mediaCommand.hideCamera === "boolean") {
+      const hide = mediaCommand.hideCamera;
+      if (isZoomEnabled) {
+        post(hide ? "VidOn" : "VidOff");
+      } else {
+        post(hide ? "VidOff" : "VidOn");
+      }
+      setIsVideoOn(hide);
+    }
+  }, [mediaCommand?.id]);
 
   // Someone else is sharing (VIDEO_SHARING_ENABLED): only one share at a time
   const someoneElseSharing = useSelector(
