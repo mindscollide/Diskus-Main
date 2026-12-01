@@ -14,6 +14,7 @@ import {
   guestEmptySession,
   getGuestMeetingLeaveData,
   hideUnhideSelfMainApi,
+  getVideoCallParticipantsGuestMainApi,
   muteUnMuteSelfMainApi,
   raiseUnRaisedHandMainApi,
   getGuestPresentationWaitingLeaveData,
@@ -407,6 +408,14 @@ const GuestVideoCall = () => {
                         mute: true,
                         hideCamera: true,
                       }));
+                      // No header remount here, so the participants list is fetched once, directly (a reload path gets it from the remounted header)
+                      dispatch(
+                        getVideoCallParticipantsGuestMainApi(
+                          { RoomID: String(result?.roomID || presentationRoomId) },
+                          navigate,
+                          t,
+                        ),
+                      );
                     }
                   },
                   () => {
@@ -464,6 +473,14 @@ const GuestVideoCall = () => {
                   mute: false,
                   hideCamera: true,
                 }));
+                // No header remount here, so the participants list is fetched once, directly (a reload path gets it from the remounted header)
+                dispatch(
+                  getVideoCallParticipantsGuestMainApi(
+                    { RoomID: meetingRoomId },
+                    navigate,
+                    t,
+                  ),
+                );
               }
               const meetingGuestUid = String(
                 sessionStorage.getItem("GuestUserID"),
