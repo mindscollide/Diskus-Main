@@ -63,7 +63,11 @@ const ShoutAll = () => {
         talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
           (data, index) => data.messageType === "B"
         );
-      setShoutAllData(shoutAllMessages);
+      setShoutAllData((searchChatValue
+          ? shoutAllMessages.filter((row) =>
+              row.fullName.toLowerCase().includes(searchChatValue.toLowerCase()),
+            )
+          : shoutAllMessages));
     } else {
       setShoutAllData([]);
     }
@@ -89,15 +93,8 @@ const ShoutAll = () => {
               }
             );
 
-          if (filteredData.length === 0) {
-            let privateAllMessages =
-              talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
-                (data, index) => data.messageType === "B"
-              );
-            setShoutAllData(privateAllMessages);
-          } else {
-            setShoutAllData(filteredData);
-          }
+          // no match = an empty list (the empty state says so), not the full list
+          setShoutAllData(filteredData);
         } else if (e === "" || e === null) {
           let privateAllMessages =
             talkStateData.AllUserChats.AllUserChatsData.allMessages.filter(
@@ -248,6 +245,11 @@ const ShoutAll = () => {
                       </>
                     )}
                   </p>
+                  {dataItem.notiCount > 0 ? (
+                    <span className="new-message-count">
+                      {dataItem.notiCount}
+                    </span>
+                  ) : null}
                 </div>
               </Col>
             </Row>
@@ -257,7 +259,9 @@ const ShoutAll = () => {
         <ResultMessage
           icon={<img src={ShoutAllIcon} width={250} />}
           title={
-            "No announcements to make? Shout to all your contacts and make your voice heard"
+            searchChatValue !== ""
+              ? t("No-record-found")
+              : "No announcements to make? Shout to all your contacts and make your voice heard"
           }
           className="emptyRecentChats"
         />

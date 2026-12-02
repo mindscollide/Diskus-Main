@@ -9,11 +9,11 @@ export const oneToOneMessages = (setAllOtoMessages, allotomessages) => {
     allMessagesArr = allotomessages.map((messagesData) => {
       let frMessages = messagesData.frMessages;
 
+      // type check first: `.length` on a missing frMessages used to throw here
       if (
+        typeof frMessages === "string" &&
         frMessages !== "Direct Message" &&
-        frMessages.length > 0 &&
-        frMessages !== undefined &&
-        typeof frMessages !== "object"
+        frMessages.length > 0
       ) {
         frMessages = frMessages.split("|");
       }
@@ -77,11 +77,11 @@ export const groupMessages = (allGroupMessagesReducer, setAllGroupMessages) => {
     allGroupMessagesReducer.length !== 0
   ) {
     allGroupMessagesReducer.forEach((messagesData) => {
+      // type check first: `.length` on a missing frMessages used to throw here
       if (
+        typeof messagesData.frMessages === "string" &&
         messagesData.frMessages !== "Direct Message" &&
-        messagesData.frMessages.length > 0 &&
-        messagesData.frMessages !== undefined &&
-        typeof messagesData.frMessages !== "object"
+        messagesData.frMessages.length > 0
       ) {
         messagesData.frMessages = messagesData.frMessages.split("|");
       }

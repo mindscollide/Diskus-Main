@@ -608,6 +608,12 @@ export const GroupsProvider = ({ children }) => {
             (obj) => obj.pK_MDID === meetingData.pK_MDID,
           );
 
+          // This shared event is broadcast for every proposed meeting
+          // (Main/Committee/Group). New Group meetings are added only by
+          // groupProposedMeetingAction above; here we only refresh a meeting
+          // that is already in this group's list (e.g. poll votes).
+          if (indexToUpdate === -1) return;
+
           // Fetching unpublished meeting data
           let getMeetingDataArray = await getAllUnpublishedMeetingData(
             [meetingData],

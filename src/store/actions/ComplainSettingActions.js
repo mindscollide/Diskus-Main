@@ -3317,12 +3317,12 @@ const EditComplianceAPI = (
               isFunction(setChecklistTabs) && setChecklistTabs(2);
 
               if (flag === 3) {
-                // The new status is in Data.newStatusId
-                if (
-                  Data.newStatusId === 7 ||
-                  Data.newStatusId === 9 ||
-                  Data.newStatusId === 6
-                ) {
+                // Re-fetch the details after every status change (In Progress,
+                // Completed, Submitted For Approval, Reopened, On Hold,
+                // Cancelled). The Status dropdown reads the fetched details,
+                // so skipping the re-fetch for some statuses left it showing
+                // the old status until the tab was switched.
+                if (Data.newStatusId) {
                   await dispatch(
                     ViewComplianceDetailsByViewTypeAPI(
                       navigate,

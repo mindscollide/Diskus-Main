@@ -298,8 +298,17 @@ const ViewUpdateGroup = ({ setViewGroupPage, groupStatus }) => {
         return { PK_FileID: Number(data.pK_FileID) };
       }),
     };
+    // Stay on the View Group screen after saving documents (like Committee):
+    // the action closes the page through the setter it is given, so pass
+    // no-ops instead of setViewGroupPage.
     dispatch(
-      SaveGroupsDocumentsApiFunc(navigate, Data, t, setViewGroupPage, 1),
+      SaveGroupsDocumentsApiFunc(
+        navigate,
+        Data,
+        t,
+        () => {},
+        () => {},
+      ),
     );
   };
   const handleClose = () => {

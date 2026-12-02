@@ -1,4 +1,5 @@
 import moment from "moment";
+import EmptyTableComponent from "../commonComponents/EmptyTableComponent/EmptyTableComponent";
 import React, { useEffect, useMemo, useState } from "react";
 import { forRecentActivity } from "../../../commen/functions/date_formater";
 import { ChevronDown } from "react-bootstrap-icons";
@@ -596,6 +597,7 @@ const DraftMeetingList = () => {
               rows={draftMeetingData}
               sticky={true}
               pagination={false}
+              locale={{ emptyText: <EmptyTableComponent /> }}
               scroll={{
                 y: 400,
               }}

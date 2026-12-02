@@ -115,8 +115,14 @@ const saveFilesApi = (
 ) => {
   let createrID = localStorage.getItem("userID");
   let OrganizationID = localStorage.getItem("organizationID");
-  let folderID = JSON.parse(localStorage.getItem("folderID"));
+  // Save into the folder the upload was started in, not the folder that is open now.
+  // Older tasks without it fall back to the open folder, as before.
+  let folderID =
+    newJsonCreateFile?.UploadFolderID !== undefined
+      ? newJsonCreateFile.UploadFolderID
+      : JSON.parse(localStorage.getItem("folderID"));
   let currentView = localStorage.getItem("setTableView");
+  // the list that is refreshed afterwards is the one the user is looking at now
   let viewFolderID = localStorage.getItem("folderID");
 
   let Data = {
@@ -145,7 +151,8 @@ const saveFilesApi = (
         .post(dataRoomApi, form)
         .then(async (response) => {
           if (response.data.responseCode === 417) {
-            dispatch(RefreshToken(navigate, t));
+            // wait for the new token before trying again
+            await dispatch(RefreshToken(navigate, t));
             dispatch(
               saveFilesApi(
                 navigate,
@@ -2449,7 +2456,8 @@ const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
               dispatch(
                 getSharedFolderUser_success(
                   response.data.responseResult,
-                  t("No-record-found"),
+                  ""
+                  // t("No-record-found"),
                 ),
               );
               setSharefoldermodal(true);

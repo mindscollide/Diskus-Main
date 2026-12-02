@@ -144,7 +144,7 @@ const WorkingDays = ({ setOrganizationSetting, organizationSettingData }) => {
               : styles["switchDayStyle_disabled"]
           }
         >
-          {t("Thrusday")}
+          {t("Thursday")}
         </Col>
         <Col sm={12} md={9} lg={9}>
           <CustomSwitch

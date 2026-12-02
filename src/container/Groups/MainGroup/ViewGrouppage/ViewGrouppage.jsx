@@ -62,6 +62,24 @@ const ViewGrouppage = ({ setViewGroupPage }) => {
     };
   }, []);
 
+  // Opening the Details tab always loads the latest group data
+  // (members, status, description may have changed since it was first opened).
+  const handleClickDetailsTab = () => {
+    setCurrentViewGroupTabs(1);
+    try {
+      const groupID =
+        localStorage.getItem("ViewGroupID") ||
+        localStorage.getItem("NotifcationClickViewGroupID");
+      if (!groupID) return;
+      dispatch(getbyGroupID(navigate, groupID, t));
+    } catch (error) {
+      console.error(
+        "src/container/Groups/MainGroup/ViewGrouppage/ViewGrouppage.js:",
+        error,
+      );
+    }
+  };
+
   const handleClose = () => {
     localStorage.removeItem("ViewGroupID");
     setViewGroupPage(false);
@@ -111,7 +129,7 @@ const ViewGrouppage = ({ setViewGroupPage }) => {
                       ? styles["View-Group-details_active"]
                       : styles["View-Group-details"]
                   }
-                  onClick={() => setCurrentViewGroupTabs(1)}
+                  onClick={handleClickDetailsTab}
                 />
                 <Button
                   text={t("Tasks")}

@@ -291,7 +291,7 @@ const GuestJoinVideo = ({
 
       // Presentation is running: send the presentation request with camera and mic off
       const sendPresentationJoin = () => {
-        sessionStorage.setItem("guestInPresentation", "true");
+        sessionStorage.setItem("guestInPresentation", true);
         setJoinedAsPresentation(true);
         const { HostEmail, ...presentationData } = data;
         dispatch(

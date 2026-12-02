@@ -166,7 +166,10 @@ body[dir="rtl"] .chat-block {
 }
 
 .chat-inner-content
-  .ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight) {
+  .ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ) {
   width: 300px !important;
   min-width: 300px !important;
 }
@@ -348,9 +351,8 @@ span.triangle-overlay-chat {
   z-index: 9999999999;
   position: absolute;
   padding: 14px;
-  height: 600px;
-  width: 316px;
-  margin-left: -13px !important;
+  height: 93%;
+  width: 100%;
   border-radius: 3px;
   display: block;
   margin-top: 5px;
@@ -961,7 +963,10 @@ body[dir="rtl"] span.securityicon-box {
   left: 15px;
 }
 
-.ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight):has(
+.ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ):has(
     .rc-virtual-list-holder-inner
       .ant-select-item.ant-select-item-option.talk-chat-filter
   ) {
@@ -969,7 +974,10 @@ body[dir="rtl"] span.securityicon-box {
   width: 300px !important;
 }
 body[dir="rtl"]
-  .ant-select-dropdown:is(.ant-select-dropdown-placement-bottomLeft, .ant-select-dropdown-placement-bottomRight):has(
+  .ant-select-dropdown:is(
+    .ant-select-dropdown-placement-bottomLeft,
+    .ant-select-dropdown-placement-bottomRight
+  ):has(
     .rc-virtual-list-holder-inner
       .ant-select-item.ant-select-item-option.talk-chat-filter
   ) {
@@ -1877,14 +1885,13 @@ button.UploadFileButton {
 }
 
 .image-thumbnail {
-    display: block;
-    height: auto;
-    width: 100%;
-    text-align: center;
-    padding: 15px 15px 25px 15px;
-    border: 1px solid #ccc;
-    background: #e1e1e1;
-
+  display: block;
+  height: auto;
+  width: 100%;
+  text-align: center;
+  padding: 15px 15px 25px 15px;
+  border: 1px solid #ccc;
+  background: #e1e1e1;
 }
 
 img.thumbnailImage {
@@ -1934,7 +1941,6 @@ label.image-upload {
   padding: 10px;
   border-radius: 4px;
   display: flex;
-  
 }
 
 .file-uploaded-chat.received {
@@ -2266,4 +2272,150 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
 }
 .talkChatBox_threeDots .ant-popover-inner-content {
   padding: 12px 5px !important;
+}
+
+
+/* ── Chat list row options menu (⋮) — see ChatRowMenu.jsx ───────────────────
+   Logical properties (inset-inline-end) keep it at the end of the row in both
+   English and Arabic, so it needs none of the old per-direction margin hacks. */
+.chat-block .chat-username {
+  /* room for the ⋮ button so a long title never runs underneath it */
+  padding-inline-end: 30px;
+}
+
+.chat-row-menu {
+  position: absolute;
+  /* the 28px button is centred on the first line (the title), not hung below it */
+  top: -5px;
+  inset-inline-end: 0;
+  z-index: 5;
+}
+
+/* next to the unread badge instead of on top of it */
+.chat-block.has-badge .chat-row-menu {
+  inset-inline-end: 30px;
+}
+
+/* the title also has to stop before the badge AND the button */
+.chat-block.has-badge .chat-username {
+  padding-inline-end: 62px;
+}
+
+.chat-row-menu__toggle {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5a5a5a;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.single-chat:hover .chat-row-menu__toggle,
+.chat-row-menu.is-open .chat-row-menu__toggle,
+.chat-row-menu__toggle:focus-visible {
+  opacity: 1;
+}
+
+/* no hover on touch screens: keep the button visible there */
+@media (hover: none) {
+  .chat-row-menu__toggle {
+    opacity: 1;
+  }
+}
+
+/* no filled background on hover: it covered the row's date. The pointer cursor and
+   the darker dots are enough to show the button is clickable. */
+.chat-row-menu__toggle:hover,
+.chat-row-menu.is-open .chat-row-menu__toggle {
+  color: #6172d6;
+}
+
+.chat-row-menu__toggle:focus-visible,
+.chat-row-menu__item:focus-visible,
+.chat-row-menu__confirm-buttons button:focus-visible {
+  outline: 2px solid #6172d6;
+  outline-offset: 1px;
+}
+
+.chat-row-menu__list {
+  position: absolute;
+  top: 26px;
+  inset-inline-end: 0;
+  min-width: 150px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #d6d6d6;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-row-menu__item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f2f2f;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-row-menu__item:hover {
+  background: #f2f2f2;
+}
+
+.chat-row-menu__item.is-danger {
+  color: #c0392b;
+}
+
+.chat-row-menu__item.is-danger:hover {
+  background: #fdeceb;
+}
+
+.chat-row-menu__confirm {
+  padding: 8px 10px;
+}
+
+.chat-row-menu__confirm-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f2f2f;
+}
+
+.chat-row-menu__confirm-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-row-menu__confirm-buttons button {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid #d6d6d6;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2f2f2f;
+  cursor: pointer;
+}
+
+.chat-row-menu__confirm-buttons button.is-danger {
+  border-color: #c0392b;
+  background: #c0392b;
+  color: #fff;
 }

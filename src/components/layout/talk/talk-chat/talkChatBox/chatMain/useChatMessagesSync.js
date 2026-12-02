@@ -374,10 +374,11 @@ function useChatMessagesSync({ uploadFileTalk }) {
         let frMessages = mqttResponseSingleMessage.frMessages;
 
         if (
+          // the type check comes first: a message without frMessages used to throw
+          // on frMessages.length before reaching the undefined check
+          typeof frMessages === "string" &&
           frMessages !== "Direct Message" &&
-          frMessages.length > 0 &&
-          frMessages !== undefined &&
-          typeof frMessages !== "object"
+          frMessages.length > 0
         ) {
           frMessages = frMessages.split("|");
         }
@@ -440,10 +441,11 @@ function useChatMessagesSync({ uploadFileTalk }) {
         let frMessages = mqttResponseSingleMessage.frMessages;
 
         if (
+          // the type check comes first: a message without frMessages used to throw
+          // on frMessages.length before reaching the undefined check
+          typeof frMessages === "string" &&
           frMessages !== "Direct Message" &&
-          frMessages.length > 0 &&
-          frMessages !== undefined &&
-          typeof frMessages !== "object"
+          frMessages.length > 0
         ) {
           frMessages = frMessages.split("|");
         }
@@ -511,10 +513,11 @@ function useChatMessagesSync({ uploadFileTalk }) {
         talkStateData.talkSocketData.socketInsertGroupMessageData.data[0];
       let frMessages = mqttInsertGroupMessageData.frMessages;
       if (
+        // the type check comes first: a message without frMessages used to throw
+        // on frMessages.length before reaching the undefined check
+        typeof frMessages === "string" &&
         frMessages !== "Direct Message" &&
-        frMessages.length > 0 &&
-        frMessages !== undefined &&
-        typeof frMessages !== "object"
+        frMessages.length > 0
       ) {
         frMessages = frMessages.split("|");
       }

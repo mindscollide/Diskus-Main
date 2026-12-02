@@ -83,7 +83,7 @@ const ReopenOrOnHoldDetailsModal = () => {
       modalFooterClassName={"d-block border-0"}
       modalHeaderClassName={"d-block border-0"}
       dialogClassName={styles.customModalWidth}
-      size={undefined}
+      size={"xl"}
       ModalTitle={
         <span className={styles.mainHeading}>{t("Reopen-or-onHold")}</span>
       }

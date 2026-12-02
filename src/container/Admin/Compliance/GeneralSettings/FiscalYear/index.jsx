@@ -156,12 +156,9 @@ const calculateFiscalYearEndDate = (day, month) => {
           isSearchable={true}
           options={months}
           onChange={handleChangeMonth}
-          // onChange={(event) => {
-          //   setSelectStartMonthOfYear(event);
-          // }}
-          // onBlur={calculateFiscalYearEndDate}
+        
           value={selectStartMonthOfYear}
-          placeholder={t("Please-select-Month")}
+          placeholder={t("Please-select-month")}
           classNamePrefix="Select_fical_year_month"
         />
       </Col>

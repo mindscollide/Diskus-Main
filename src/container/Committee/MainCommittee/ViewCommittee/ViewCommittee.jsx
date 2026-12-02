@@ -587,7 +587,7 @@ const ViewCommitteeDetails = ({ setViewCommitteePage, committeeStatus }) => {
                   ? fileAttachments.map((data, index) => {
                       return (
                         <>
-                          <Col lg={6} md={6} sm={6}>
+                          <Col lg={4} md={4} sm={4}>
                             <AttachmentViewer
                               handleClickRemove={() => handleRemoveFile(data)}
                               name={data.DisplayAttachmentName}

@@ -311,6 +311,57 @@ const initialState = {
   imageData: null,
 };
 
+/**
+ * ── Keeping the shared chat list live ─────────────────────────────────────────
+ * `AllUserChats.AllUserChatsData.allMessages` is the one list every Talk tab (Recent,
+ * Private messages, Private groups, Shout all) is built from. It is fetched once, so
+ * socket events used to be applied only by whichever tab happened to be mounted at
+ * that moment — a chat that arrived while the user was on another tab was missing when
+ * they came back. Applying the events here puts them into the list itself, so every
+ * tab shows the same, current data whenever it opens.
+ *
+ * Before the list has been fetched there is nothing to update; it is left untouched.
+ */
+const chatNumber = (value) => {
+  const n = parseInt(value, 10);
+  return Number.isNaN(n) ? 0 : n;
+};
+
+// newest message first, the order the Recent chats tab has always used
+const sortNewestFirst = (rows) =>
+  [...rows].sort((a, b) => chatNumber(b.messageDate) - chatNumber(a.messageDate));
+
+const upsertChatRow = (rows, incoming) => {
+  const exists = rows.some((row) => row.id === incoming.id);
+  return sortNewestFirst(
+    exists
+      ? rows.map((row) => (row.id === incoming.id ? { ...row, ...incoming } : row))
+      : [
+          {
+            imgURL: "",
+            isOnline: true,
+            isBlock: 0,
+            companyName: "",
+            admin: 0,
+            ...incoming,
+          },
+          ...rows,
+        ],
+  );
+};
+
+const withChatList = (state, update) => {
+  const chats = state.AllUserChats?.AllUserChatsData;
+  if (!chats || !Array.isArray(chats.allMessages)) return state.AllUserChats;
+  return {
+    ...state.AllUserChats,
+    AllUserChatsData: { ...chats, allMessages: update(chats.allMessages) },
+  };
+};
+
+const firstOf = (response) =>
+  response && Array.isArray(response.data) ? response.data[0] : undefined;
+
 const talkReducer = (state = initialState, action) => {
   switch (action.type) {
     case actions.REFRESH_TOKEN_TALK_SUCCESS: {
@@ -1280,6 +1331,10 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.MQTT_INSERT_OTO_MESSAGE: {
+      const d = firstOf(action.response);
+      const me = chatNumber(localStorage.getItem("userID"));
+      const iSent = d && me === d.senderID;
+      const iReceived = d && me === d.receiverID;
       return {
         ...state,
         talkSocketData: {
@@ -1287,6 +1342,25 @@ const talkReducer = (state = initialState, action) => {
           socketInsertGroupMessageData:
             initialState.talkSocketData.socketInsertGroupMessageData,
         },
+        AllUserChats:
+          iSent || iReceived
+            ? withChatList(state, (rows) =>
+                upsertChatRow(rows, {
+                  id: iSent ? d.receiverID : d.senderID,
+                  fullName: iSent ? d.receiverName : d.senderName,
+                  messageType: "O",
+                  messageBody: d.messageBody,
+                  messageDate: d.sentDate,
+                  sentDate: d.sentDate,
+                  receivedDate: d.receivedDate,
+                  seenDate: d.seenDate,
+                  attachmentLocation: d.attachmentLocation,
+                  senderID: d.senderID,
+                  // the unread count of this chat arrives as its own event
+                  notiCount: 0,
+                }),
+              )
+            : state.AllUserChats,
       };
     }
 
@@ -1298,6 +1372,7 @@ const talkReducer = (state = initialState, action) => {
       //       action.response.data[0].senderID) &&
       //   state.activeChatIdData.messageType === action.response.data[0].mType
       // ) {
+      const d = firstOf(action.response);
       return {
         ...state,
         talkSocketData: {
@@ -1305,6 +1380,22 @@ const talkReducer = (state = initialState, action) => {
             initialState.talkSocketData.socketInsertOTOMessageData,
           socketInsertGroupMessageData: action.response,
         },
+        AllUserChats: d
+          ? withChatList(state, (rows) =>
+              upsertChatRow(rows, {
+                id: d.receiverID,
+                fullName: d.groupName,
+                messageType: "G",
+                messageBody: d.messageBody,
+                messageDate: d.sentDate,
+                sentDate: d.sentDate,
+                attachmentLocation: d.attachmentLocation,
+                senderID: d.senderID,
+                admin: d.admin,
+                notiCount: 0,
+              }),
+            )
+          : state.AllUserChats,
       };
       // }
     }
@@ -1314,12 +1405,22 @@ const talkReducer = (state = initialState, action) => {
       //   action.response.message !== 'NEW_ONE_TO_ONE_MESSAGE' &&
       //   action.response.message !== 'NEW_GROUP_MESSAGE'
       // ) {
+      const d = firstOf(action.response);
       return {
         ...state,
         talkSocketDataUserBlockUnblock: {
           socketBlockUser: action.response,
           socketUnblockUser: null,
         },
+        AllUserChats: d
+          ? withChatList(state, (rows) =>
+              rows.map((row) =>
+                row.messageType === "O" && row.id === d.blockUserID
+                  ? { ...row, isBlock: d.isBlock }
+                  : row,
+              ),
+            )
+          : state.AllUserChats,
       };
     }
     // }
@@ -1329,12 +1430,22 @@ const talkReducer = (state = initialState, action) => {
       //   action.response.message !== 'NEW_ONE_TO_ONE_MESSAGE' &&
       //   action.response.message !== 'NEW_GROUP_MESSAGE'
       // ) {
+      const d = firstOf(action.response);
       return {
         ...state,
         talkSocketDataUserBlockUnblock: {
           socketBlockUser: null,
           socketUnblockUser: action.response,
         },
+        AllUserChats: d
+          ? withChatList(state, (rows) =>
+              rows.map((row) =>
+                row.messageType === "O" && row.id === d.blockUserID
+                  ? { ...row, isBlock: d.isBlock }
+                  : row,
+              ),
+            )
+          : state.AllUserChats,
       };
     }
     // }
@@ -1386,11 +1497,25 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.MQTT_UNREAD_MESSAGE_COUNT: {
+      const d = firstOf(action.response);
+      // the chat that is open on screen has nothing unread (rule of the Recent tab)
+      const openChatId = chatNumber(localStorage.getItem("activeOtoChatID"));
+      const isOpenChat =
+        d && openChatId !== 0 && state.ActiveChatData?.id === d.chatID;
       return {
         ...state,
         talkSocketUnreadMessageCount: {
           unreadMessageData: action.response,
         },
+        AllUserChats: d
+          ? withChatList(state, (rows) =>
+              rows.map((row) =>
+                row.id === d.chatID
+                  ? { ...row, notiCount: isOpenChat ? 0 : d.chatCount }
+                  : row,
+              ),
+            )
+          : state.AllUserChats,
       };
     }
 
@@ -1626,11 +1751,26 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.MQTT_MESSAGE_STATUS_UPDATE: {
+      const d = firstOf(action.response);
       return {
         ...state,
         MessageStatusUpdateData: {
           MessageStatusUpdateResponse: action.response,
         },
+        AllUserChats: d
+          ? withChatList(state, (rows) =>
+              rows.map((row) =>
+                row.messageType === "O" && row.id === d.receiverID
+                  ? {
+                      ...row,
+                      sentDate: d.sentDate,
+                      receivedDate: d.receivedDate,
+                      seenDate: d.seenDate,
+                    }
+                  : row,
+              ),
+            )
+          : state.AllUserChats,
       };
     }
 
@@ -1747,25 +1887,29 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.MQTT_GROUP_LEFT: {
-      let copyAllUserChatsData = { ...state.AllUserChats.AllUserChatsData };
-
       const groupIDToRemove = action.response.data[0].groupID;
+      const chatsData = state.AllUserChats.AllUserChatsData;
 
-      // Filter the allMessages array to remove the matching record
-      let filteredAllMessages = copyAllUserChatsData.allMessages.filter(
-        (message) => {
-          return message.id !== groupIDToRemove; // Compare message.id with groupIDToRemove
-        },
-      );
-
-      copyAllUserChatsData.allMessages = filteredAllMessages;
+      // Before the chat list has loaded AllUserChatsData is [] and has no
+      // allMessages; reading .filter on it threw and the event was lost. In that
+      // case the list is left exactly as it is (replacing the [] with {} would
+      // break every consumer that checks `.length`).
+      const updatedChatsData = Array.isArray(chatsData?.allMessages)
+        ? {
+            ...chatsData,
+            // remove the matching record
+            allMessages: chatsData.allMessages.filter(
+              (message) => message.id !== groupIDToRemove,
+            ),
+          }
+        : chatsData;
 
       // Return the updated state
       return {
         ...state,
         AllUserChats: {
           ...state.AllUserChats,
-          AllUserChatsData: copyAllUserChatsData,
+          AllUserChatsData: updatedChatsData,
           ResponseMessage: action.message,
         },
         MqttGroupLeftData: action.response,
@@ -1802,9 +1946,30 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.LAST_MESSAGE_DELETION: {
+      const d = firstOf(action.response);
       return {
         ...state,
         LastMessageDeletionObject: action.response,
+        AllUserChats:
+          d && d.chatID !== undefined
+            ? withChatList(state, (rows) =>
+                d.messageBody === ""
+                  ? // the chat has no message left: it leaves the list
+                    rows.filter((row) => row.id !== d.chatID)
+                  : rows.map((row) =>
+                      row.id === d.chatID
+                        ? {
+                            ...row,
+                            messageBody: d.messageBody,
+                            senderID: d.senderID,
+                            sentDate: d.sentDate,
+                            receivedDate: d.receivedDate,
+                            seenDate: d.seenDate,
+                          }
+                        : row,
+                    ),
+              )
+            : state.AllUserChats,
       };
     }
 

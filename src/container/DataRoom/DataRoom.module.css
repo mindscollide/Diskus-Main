@@ -1224,9 +1224,10 @@ body[dir="rtl"] .dataroom_searchinput2 {
 body[dir="rtl"] .DataRoom_DropDown button {
   background: linear-gradient(to right, #49dbdb 0%, #6172d6 100%) !important;
 }
-body[dir="rtl"] .dropdown_menu_dataroom {
-  top: 0 !important;
-}
+/* The old rule here (`body[dir="rtl"] .dropdown_menu_dataroom { top: 0 !important }`)
+   was written for a react-bootstrap dropdown. The class is now the overlay of an
+   antd Popover, which positions itself with an inline `top`; the !important forced
+   the Arabic popover to the very top of the page, away from the New button. */
 
 .DataRoom_DropDown button:hover {
   border: none !important;
