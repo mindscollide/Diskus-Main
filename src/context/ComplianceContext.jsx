@@ -967,8 +967,29 @@ export const ComlianceProvider = ({ children }) => {
 
       if (!checklistList || checklistList.length === 0) return;
 
+      // "For User" events belong to the For Me screen, "For Manager" events
+      // to the By Me screen — ignore the one that doesn't match what's open.
+      const eventName = String(taskStatusChangedMqttData?.message || "")
+        .toLowerCase();
+      if (
+        (eventName.endsWith("_for_user") && complianceViewMode !== "forMe") ||
+        (eventName.endsWith("_for_manager") && complianceViewMode !== "byMe")
+      )
+        return;
+
       //  PRESERVE EXPANDED STATE + UPDATE DATA
       setViewComplianceTasksContextData((prev) => {
+        // The payload carries no complianceId; only apply it when it is for
+        // the compliance currently shown (same checklists), so a change in
+        // another compliance doesn't replace this list.
+        if (
+          prev?.length > 0 &&
+          !checklistList.some((c) =>
+            prev.some((p) => p.checklistId === c.checklistId),
+          )
+        )
+          return prev;
+
         return checklistList.map((newChecklist) => {
           const oldChecklist = prev?.find(
             (c) => c.checklistId === newChecklist.checklistId,

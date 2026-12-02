@@ -5775,16 +5775,21 @@ const Dashboard = () => {
           dispatch(taskMappedChecklistMQTT(data.payload));
         }
 
-        const viewType = Number(localStorage.getItem("viewType"));
-        const mqttMap = {
-          1: "task_status_changed_for_manager",
-          2: "task_status_changed_for_user",
-        };
-        console.log(mqttMap, "mqttMapmqttMapmqttMapmqttMap");
-        if (data.message?.toLowerCase() === mqttMap[viewType]) {
-          console.log("mqttMapmqttMapmqttMapmqttMap");
-
-          dispatch(taskStatusChangedUserMqtt(data.payload));
+        // Task status changed: pass both variants on. The compliance context
+        // decides whether it applies to the screen that is open (By Me vs For
+        // Me) — the Dashboard Manager/User toggle in localStorage is not the
+        // same thing and used to wrongly block these events.
+        const taskStatusMessage = data.message?.toLowerCase();
+        if (
+          taskStatusMessage === "task_status_changed_for_manager" ||
+          taskStatusMessage === "task_status_changed_for_user"
+        ) {
+          dispatch(
+            taskStatusChangedUserMqtt({
+              ...data.payload,
+              message: data.message,
+            }),
+          );
         }
       }
 
