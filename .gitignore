@@ -37,3 +37,4 @@ yarn-error.log*
 # Never commit built bundles to the repo root.
 /prod_app.js
 /main.*.js
+/docs
