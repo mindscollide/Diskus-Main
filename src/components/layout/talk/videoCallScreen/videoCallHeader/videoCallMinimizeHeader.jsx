@@ -425,8 +425,11 @@ const VideoCallMinimizeHeader = ({ screenShareButton, isScreenActive }) => {
           if (stopApiCalledRef.current) return;
 
           stopApiCalledRef.current = true;
-          // Stop a running presentation recording first.
-          if (pauseRecordingState || resumeRecordingState) {
+          // Stop a running presentation recording first; a presenter who came from meeting video shares that session, so its recording must keep running
+          if (
+            !alreadyInMeetingVideo &&
+            (pauseRecordingState || resumeRecordingState)
+          ) {
             await onHandleClickForStopRecording();
           }
           dispatch(

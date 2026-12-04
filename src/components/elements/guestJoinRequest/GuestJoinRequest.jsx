@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { Card, Container, Row, Col, Spinner } from "react-bootstrap";
@@ -29,7 +29,6 @@ const GuestJoinRequest = () => {
 
   let roomID = localStorage.getItem("newRoomId");
 
-  const [waitingOnParticipant, setWaitingOnParticipant] = useState([]);
   const GuestVideoReducer = useSelector((state) => state.GuestVideoReducer);
   const videoFeatureReducer = useSelector((state) => state.videoFeatureReducer);
   // Presentation requests are listed only once StartPresenterView has answered and this user is the presentation host
@@ -44,8 +43,35 @@ const GuestJoinRequest = () => {
   const [loadingAdmit, setLoadingAdmit] = useState(false);
   const [loadingDeny, setLoadingDeny] = useState(false);
 
-  const [filteredWaitingParticipants, setFilteredWaitingParticipants] =
-    useState([]);
+  const presenterViewFlag = useSelector(
+    (state) => state.videoFeatureReducer.presenterViewFlag,
+  );
+
+  // Same split as the People panel: the presenter sees only presentation requests, everyone else only meeting-video ones
+  const filteredWaitingParticipants = useMemo(() => {
+    const inPresenterHostView = presenterViewFlag && presenterViewHostFlag;
+    const source = inPresenterHostView
+      ? (videoFeatureReducer.presentationWaitingParticipantsList || []).map(
+          (p) => ({ ...p, isPresentationRequest: true }),
+        )
+      : videoFeatureReducer.waitingParticipantsList || [];
+    // One row per person (guid, or userID for real users)
+    const seen = new Set();
+    return source.filter((p) => {
+      const key =
+        p.guid || (Number(p.userID) > 0 ? `u_${p.userID}` : null);
+      if (key === null) return true;
+      if (seen.has(String(key))) return false;
+      seen.add(String(key));
+      return true;
+    });
+  }, [
+    videoFeatureReducer.waitingParticipantsList,
+    videoFeatureReducer.presentationWaitingParticipantsList,
+    presenterViewFlag,
+    presenterViewHostFlag,
+  ]);
+  const waitingOnParticipant = filteredWaitingParticipants;
 
   const [getRoomId, setGetRoomId] = useState("");
 
@@ -87,32 +113,6 @@ const GuestJoinRequest = () => {
       setGetRoomId("");
     }
   }, [GuestVideoReducer?.admitGuestUserRequestData]);
-
-  // Update filteredWaitingParticipants based on waitingParticipants
-  useEffect(() => {
-    const list = videoFeatureReducer.waitingParticipantsList || [];
-    // CR(0012249): presentation join requests are shown in this same
-    // popup — tagged isPresentationRequest so handleAdmit can route them
-    // to the presentation-specific admit/reject API instead.
-    const presentationList = presenterViewHostFlag
-      ? (videoFeatureReducer.presentationWaitingParticipantsList || []).map(
-          (p) => ({ ...p, isPresentationRequest: true }),
-        )
-      : [];
-    const combined = [...list, ...presentationList];
-
-    if (combined.length > 0) {
-      // Deduplicate by meetingID + userID
-
-      setFilteredWaitingParticipants(combined);
-    } else {
-      setFilteredWaitingParticipants([]);
-    }
-  }, [
-    videoFeatureReducer.waitingParticipantsList,
-    videoFeatureReducer.presentationWaitingParticipantsList,
-    presenterViewHostFlag,
-  ]);
 
   const handleAdmit = (flag, participantInfo = null) => {
     // Set loading state
@@ -242,26 +242,6 @@ const GuestJoinRequest = () => {
     dispatch(guestJoinPopup(false));
   };
 
-  useEffect(() => {
-    const list = videoFeatureReducer.waitingParticipantsList || [];
-    const presentationList = presenterViewHostFlag
-      ? (videoFeatureReducer.presentationWaitingParticipantsList || []).map(
-          (p) => ({ ...p, isPresentationRequest: true }),
-        )
-      : [];
-    const combined = [...list, ...presentationList];
-
-    if (combined.length > 0) {
-      setWaitingOnParticipant(combined);
-    } else {
-      setWaitingOnParticipant([]);
-    }
-  }, [
-    videoFeatureReducer.waitingParticipantsList,
-    videoFeatureReducer.presentationWaitingParticipantsList,
-    presenterViewHostFlag,
-  ]);
-
   if (presenterStartPending) return null;
 
   return (
@@ -291,15 +271,12 @@ const GuestJoinRequest = () => {
                 </div>
                 <p className={styles["title-alert"]}>
                   <strong>
-                    {filteredWaitingParticipants.map((participant, index) =>
-                      // `name` comes from the meeting-video guest request, so a presentation guest uses its own row
-                      participant.isGuest === false ||
-                      participant.isPresentationRequest ? (
-                        <div key={index}>{participant.name}</div>
-                      ) : (
-                        <>{name + " "}</>
-                      ),
-                    )}
+                    {/* Each row's own name: `name` is only the latest guest request, which can be someone else */}
+                    {filteredWaitingParticipants.map((participant, index) => (
+                      <div key={participant.guid ?? index}>
+                        {participant.name || name}
+                      </div>
+                    ))}
                   </strong>
                   {t("has-requested-to-join-this-video-call")}
                 </p>

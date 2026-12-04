@@ -104,6 +104,15 @@
   gap: 10px;
 }
 
+/* Mic / camera icons after JoinGuestVideo was sent: greyed out and not clickable */
+.guest-lobby-media-disabled {
+  /* Stays visible over the video: grey glyph on a dark circle, not a faded one */
+  background-color: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  filter: grayscale(1) brightness(1.6);
+  cursor: not-allowed;
+}
+
 video.video-size {
   width: 100%;
   object-fit: cover;

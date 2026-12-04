@@ -1083,9 +1083,12 @@ const onClickVideoIconOpenVideo = () => {
   const onClickStopPresenter = async (value) => {
     console.log("onClickStopPresenter", value);
     try {
-      setStartRecordingState(false);
-      setPauseRecordingState(false);
-      setResumeRecordingState(false);
+      // Back in meeting video the recording state is still valid (same session), so only a presenter outside it resets
+      if (!JSON.parse(localStorage.getItem("isMeetingVideo"))) {
+        setStartRecordingState(false);
+        setPauseRecordingState(false);
+        setResumeRecordingState(false);
+      }
       dispatch(participantWaitingListBox(false));
       dispatch(toggleParticipantsVisibility(false));
       // Close any chat panel left open from the presentation. This is the

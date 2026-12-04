@@ -302,8 +302,8 @@ const GuestVideoCall = () => {
           // leave that waiting room, then the lobby sends the presentation join request on its own
           if (
             guestScreenRef.current === 1 &&
-            sessionStorage.getItem("hasJoined") === true &&
-            sessionStorage.getItem("guestInPresentation") !== true &&
+            sessionStorage.getItem("hasJoined") === "true" &&
+            sessionStorage.getItem("guestInPresentation") !== "true" &&
             !waitingRoomLeaveRef.current
           ) {
             showToast(t("Guest-presentation-started"), "info");
@@ -368,8 +368,8 @@ const GuestVideoCall = () => {
           // A guest already inside the meeting video joins the presentation automatically (no waiting room)
           if (
             guestScreenRef.current === 2 &&
-            sessionStorage.getItem("guestInPresentation") !== true &&
-            !presentationAutoJoinRef.current
+            sessionStorage.getItem("guestInPresentation") !== "true" &&
+!presentationAutoJoinRef.current
           ) {
             if (!videoCallUrl) {
               console.error(
@@ -448,7 +448,7 @@ const GuestVideoCall = () => {
           // Only a guest that is part of the presentation (waiting, inside, or left/removed from it) gets the "presentation ended" screen
           const screen = guestScreenRef.current;
           if (
-            sessionStorage.getItem("guestInPresentation") === true &&
+            sessionStorage.getItem("guestInPresentation") === "true" &&
             (screen === 1 || screen === 2 || screen === 5)
           ) {
             const meetingVideoUrl = sessionStorage.getItem("guestMeetingVideoUrl");

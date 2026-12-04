@@ -1143,8 +1143,21 @@ const VideoPanelNormal = () => {
   // the SAME iframe session, so no new StreamConnected fires and the recording
   // state of that session was never read for the presentation header. Ask the
   // iframe for the current status when the presentation begins.
+  // A presentation that just ended while still in meeting video also re-reads it, so the host gets its controls back and everyone else the dot
+  const wasInPresenterViewRef = useRef(false);
   useEffect(() => {
-    if (!isZoomEnabled || !presenterViewFlag) return undefined;
+    const presentationJustEnded =
+      wasInPresenterViewRef.current && !presenterViewFlag;
+    wasInPresenterViewRef.current = Boolean(presenterViewFlag);
+    if (
+      !isZoomEnabled ||
+      !(
+        presenterViewFlag ||
+        (presentationJustEnded &&
+          JSON.parse(localStorage.getItem("isMeetingVideo")))
+      )
+    )
+      return undefined;
     const timers = [1000, 4000].map((delay) =>
       setTimeout(() => {
         const statusIframe = iframeRef.current;

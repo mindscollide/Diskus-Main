@@ -125,8 +125,12 @@ const GuestJoinVideo = ({
   let isZoomEnabled =
     String(sessionStorage.getItem("isZoomEnabled")).toLowerCase() === "true";
 
+  // Once JoinGuestVideo was sent the mic and camera are fixed: the icons are disabled until the guest is back in the lobby
+  const mediaLocked = getReady || isWaiting;
+
   // for set Video Web Cam on CLick
   const toggleAudio = (enable, check) => {
+    if (mediaLocked) return;
     // Presentation guests cannot turn the mic on from the lobby
     if (isPresentationGuest) return;
     console.log(enable, "updatedUrlupdatedUrlupdatedUrl");
@@ -162,6 +166,7 @@ const GuestJoinVideo = ({
 
   // Toggle Video (Webcam)
   const toggleVideo = (enable) => {
+    if (mediaLocked) return;
     // Presentation guests cannot turn the camera on from the lobby
     if (isPresentationGuest) return;
     console.log(enable, "updatedUrlupdatedUrlupdatedUrl");
@@ -610,7 +615,7 @@ const GuestJoinVideo = ({
                               >
                                 <img
                                   src={MicOn}
-                                  className="cursor-pointer"
+                                  className={mediaLocked ? "guest-lobby-media-disabled" : "cursor-pointer"}
                                   onClick={() => toggleAudio(false, 2)}
                                 />
                               </Tooltip>
@@ -621,7 +626,7 @@ const GuestJoinVideo = ({
                               >
                                 <img
                                   src={MicOff}
-                                  className="cursor-pointer"
+                                  className={mediaLocked ? "guest-lobby-media-disabled" : "cursor-pointer"}
                                   onClick={() => toggleAudio(true, 1)}
                                 />
                               </Tooltip>
@@ -633,7 +638,7 @@ const GuestJoinVideo = ({
                                 title={t("Disable-video")}
                               >
                                 <img
-                                  className="cursor-pointer"
+                                  className={mediaLocked ? "guest-lobby-media-disabled" : "cursor-pointer"}
                                   onClick={() => toggleVideo(false, 2)}
                                   src={VideoOn}
                                 />
@@ -644,7 +649,7 @@ const GuestJoinVideo = ({
                                 title={t("Enable-video")}
                               >
                                 <img
-                                  className="cursor-pointer"
+                                  className={mediaLocked ? "guest-lobby-media-disabled" : "cursor-pointer"}
                                   onClick={() => toggleVideo(true, 1)}
                                   src={VideoOff}
                                 />
