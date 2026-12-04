@@ -35,6 +35,7 @@ import {
 import { isSharedScreenTriggeredApi } from "../../../../../store/actions/VideoFeature_actions";
 import { useSelector } from "react-redux";
 import { withFreshIframeLoad } from "../../../../../commen/functions/urlVideoCalls";
+import { isPresentationPresenter } from "../../../../../commen/functions/presentationPresenter";
 
 /**
  * @component GuestVideoHeader
@@ -372,6 +373,11 @@ const GuestVideoHeader = ({
   const someoneElseSharing = useSelector(
     (state) => state.videoFeatureReducer.globallyScreenShare,
   );
+  const presentationPresenter = useSelector(
+    (state) => state.videoFeatureReducer.presentationPresenter,
+  );
+  const inPresentationNow =
+    String(sessionStorage.getItem("guestInPresentation")) === "true";
   // Guests in a presentation cannot share their screen; nor while another person shares (a guest's own share stays stoppable)
   const screenShareDisabled =
     sessionStorage.getItem("guestInPresentation") === "true" ||
@@ -726,7 +732,13 @@ const GuestVideoHeader = ({
                               >
                                 {participant.name}
                               </span>
-                              {participant.isHost && (
+                              {/* In a presentation the presenter is the host; the row's own isHost is the meeting-video host */}
+                              {(inPresentationNow
+                                ? isPresentationPresenter(
+                                    participant,
+                                    presentationPresenter,
+                                  )
+                                : participant.isHost) && (
                                 <span className="guest-hostName">
                                   ({t("Host")})
                                 </span>

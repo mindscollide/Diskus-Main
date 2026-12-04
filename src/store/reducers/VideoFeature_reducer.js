@@ -160,6 +160,8 @@ const initialState = {
   presenterStartedFlag: false,
   presenterStartPending: false,
   presenterParticipantAlreadyInMeetingVideo: false,
+  // Who is presenting ({ guid, userID }): the "(Host)" label of a presentation list, not the meeting-video host
+  presentationPresenter: null,
   newJoinPresenterParticipant: [],
   leavePresenterParticipant: [],
   closeVideoStreamForParticipant: false,
@@ -1551,8 +1553,11 @@ const videoFeatureReducer = (state = initialState, action) => {
     }
 
     case actions.SET_MEETING_VIDEO_HOST_BY_GUID: {
+      // Clear the other rows only when the new host is in this list, so a list without them is not left with no host at all
       const markHost = (list) =>
-        list.map((p) => ({ ...p, isHost: p.guid === action.payload }));
+        list.some((p) => p.guid === action.payload)
+          ? list.map((p) => ({ ...p, isHost: p.guid === action.payload }))
+          : list;
       const presentationList = state.presentationParticipantsList;
       return {
         ...state,
@@ -1567,6 +1572,19 @@ const videoFeatureReducer = (state = initialState, action) => {
               participantList: markHost(presentationList.participantList),
             }
           : presentationList,
+      };
+    }
+
+    case actions.SET_PRESENTATION_PRESENTER: {
+      const next = action.response;
+      if (!next) return { ...state, presentationPresenter: null };
+      const prev = state.presentationPresenter;
+      // A different presenter replaces the old one; the same one only fills in the missing field
+      const samePresenter =
+        prev && Number(prev.userID) === Number(next.userID);
+      return {
+        ...state,
+        presentationPresenter: samePresenter ? { ...prev, ...next } : next,
       };
     }
 
@@ -1786,6 +1804,8 @@ const videoFeatureReducer = (state = initialState, action) => {
       return {
         ...state,
         presentationStoppedData: action.response,
+        // A real stop ends the presenter's "(Host)" label; a null dispatch is only a stale-data reset
+        ...(action.response ? { presentationPresenter: null } : {}),
         // Clear the waiting list too — nobody should still be shown as
         // "waiting" once the presentation itself has stopped.
         presentationWaitingParticipantsList: [],

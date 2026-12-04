@@ -18,6 +18,7 @@ import {
 import VideoOutgoing from "../videoCallBody/VideoMaxOutgoing";
 import { useTranslation } from "react-i18next";
 import VideoNewParticipantList from "../videoNewParticipantList/VideoNewParticipantList";
+import { isPresentationPresenter } from "../../../../../commen/functions/presentationPresenter";
 import { transferMeetingHostSuccess } from "../../../../../store/actions/Guest_Video";
 import { useNavigate } from "react-router-dom";
 import {
@@ -229,6 +230,9 @@ const VideoPanelNormal = () => {
   const presentationParticipantsList = useSelector(
     (state) => state.videoFeatureReducer.presentationParticipantsList,
   );
+  const presentationPresenter = useSelector(
+    (state) => state.videoFeatureReducer.presentationPresenter,
+  );
 
   console.log("setHandRaiseCounter", getAllParticipantMain);
   console.log("stopApiCalled", stopApiCalledRef);
@@ -378,6 +382,8 @@ const VideoPanelNormal = () => {
   const [isScreenActive, setIsScreenActive] = useState(false);
   // True once the presenter's share was started for this iframe (a reconnect must not re-open the picker)
   const presenterShareStartedRef = useRef(false);
+  // True from the moment the share picker is opened for an in-video user until the share really starts; a stop message in between is a cancel, not a stop
+  const sharePickerPendingRef = useRef(false);
 
   let meetingHost = JSON.parse(localStorage.getItem("meetinHostInfo"));
   // for make host
@@ -1048,6 +1054,7 @@ const VideoPanelNormal = () => {
           console.log("Check ScreenShareMessage");
 
           // Post message to iframe
+          sharePickerPendingRef.current = true;
           iframe.contentWindow.postMessage("ScreenShare", "*"); // Replace with actual origin
           dispatch(presenterFlagForAlreadyInParticipantMeetingVideo(false));
         } else {
@@ -1186,7 +1193,12 @@ const VideoPanelNormal = () => {
 
       if (resolvedRoomID && String(resolvedRoomID) !== "0") {
         let Data = { RoomID: String(resolvedRoomID) };
-        dispatch(getVideoCallParticipantsMainApi(Data, navigate, t));
+        // A presentation viewer's roster is the presentation list; loading the presentation room into the meeting-video roster would overwrite it
+        if (joiningPresentationView) {
+          dispatch(getVideoPresentationParticipantsMainApi(Data, navigate, t));
+        } else {
+          dispatch(getVideoCallParticipantsMainApi(Data, navigate, t));
+        }
       }
       // RESET AFTER SHOWING TOAST
       dispatch(notifyParticipantsWhenHostIsTransferred(false));
@@ -1393,6 +1405,8 @@ const VideoPanelNormal = () => {
       console.log("maximizeParticipantVideoFlag");
       switch (event.data) {
         case "ScreenSharedMsgFromIframe":
+          // The share really started, so a later stop is a real stop
+          sharePickerPendingRef.current = false;
           console.log("handlePostMessage", event.data);
           let alreadyInMeetingVideo = JSON.parse(
             sessionStorage.getItem("alreadyInMeetingVideo"),
@@ -1504,6 +1518,16 @@ const VideoPanelNormal = () => {
         case "ScreenSharedStopMsgFromIframe":
           setIsScreenActive(false);
           console.log("ScreenSharedStopMsgFromIframe");
+          // Picker cancelled before any share started: StartPresenterView never ran, so no stop / mute / camera API must run
+          if (sharePickerPendingRef.current) {
+            sharePickerPendingRef.current = false;
+            sessionStorage.removeItem("alreadyInMeetingVideo");
+            sessionStorage.removeItem("alreadyInMeetingVideoStartPresenterCheck");
+            sessionStorage.removeItem("StopPresenterViewAwait");
+            sessionStorage.removeItem("nonPresenter");
+            dispatch(presenterFlagForAlreadyInParticipantMeetingVideo(false));
+            break;
+          }
           const isFirefox = navigator.userAgent
             .toLowerCase()
             .includes("firefox");
@@ -2623,6 +2647,15 @@ const VideoPanelNormal = () => {
                                               dir='auto'>
                                               {participant.name}
                                             </span>
+                                            {/* In a presentation the presenter is the host; the row's own isHost is the meeting-video host */}
+                                            {isPresentationPresenter(
+                                              participant,
+                                              presentationPresenter,
+                                            ) && (
+                                              <span className='hostName-in-participant'>
+                                                ({t("Host")})
+                                              </span>
+                                            )}
                                           </p>
                                         </div>
                                         <div className='participantModal_icons'>

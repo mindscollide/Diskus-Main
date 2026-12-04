@@ -1032,16 +1032,7 @@ const VideoNewParticipantList = () => {
                               </span>
                             </p>
                           )}
-                        {presenterViewFlag &&
-                          !presenterViewJoinFlag &&
-                          usersData.isHost &&
-                          session.presenterHostUserID !== usersData.userID && (
-                            <p className={styles["Host-name"]}>
-                              <span className={styles["Host-title-name"]}>
-                                {t("(Host)")}
-                              </span>
-                            </p>
-                          )}
+                        {/* No "(Host)" here: the presenter is not in his own list and the meeting-video host is not the presentation's host */}
 
                         {/* Raised-hand icon */}
                         {((presenterViewHostFlag && presenterViewFlag) ||

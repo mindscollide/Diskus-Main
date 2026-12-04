@@ -51,6 +51,7 @@ import {
   participanMuteUnMuteMeeting,
   participantWaitingList,
   screenShareTriggeredGlobally,
+  setPresentationPresenter,
 } from "../../../../../store/actions/VideoFeature_actions";
 import GuestRemoveByHost from "../GuestRemoveByHost/GuestRemoveByHost";
 import VideoCallNotStarteded from "../VIdeoCallNotStarted";
@@ -285,6 +286,13 @@ const GuestVideoCall = () => {
           data.payload.message.toLowerCase() ===
           "MEETING_PRESENTATION_STARTED".toLowerCase()
         ) {
+          // Remember who is presenting: the presentation list marks them "(Host)"
+          dispatch(
+            setPresentationPresenter({
+              guid: data.payload.presenterGuid,
+              userID: data.payload.presenterID,
+            }),
+          );
           // Use the URL from this MQTT if the backend sends it, else the one saved from the join response / approval
           const videoCallUrl =
             data.payload.videoCallUrl ||
@@ -435,6 +443,8 @@ const GuestVideoCall = () => {
           data.payload.message.toLowerCase() ===
           "MEETING_PRESENTATION_STOPPED".toLowerCase()
         ) {
+          // The presenter's "(Host)" label ends with the presentation
+          dispatch(setPresentationPresenter(null));
           // Only a guest that is part of the presentation (waiting, inside, or left/removed from it) gets the "presentation ended" screen
           const screen = guestScreenRef.current;
           if (

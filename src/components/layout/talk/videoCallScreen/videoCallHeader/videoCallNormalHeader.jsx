@@ -2108,7 +2108,8 @@ const VideoCallNormalHeader = ({
                 ? "grayScaleImage"
                 : showRecordingControls
                   ? "cursor-pointer meeting-Recording-State"
-                  : "inactive-state"
+                  : // Read-only dot (or nothing): not clickable, so no pointer cursor
+                    "recording-indicator-state"
             }>
             {isZoomEnabled && (
               <>
