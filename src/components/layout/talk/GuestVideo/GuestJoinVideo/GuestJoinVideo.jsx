@@ -108,14 +108,13 @@ const GuestJoinVideo = ({
   const [errorMessage, setErrorMessage] = useState(false);
 
   const [validateRoomId, setValidateRoomId] = useState("");
-  const [validateHostEmail, setValidateHostEmail] = useState("");
   const [joinButton, setJoinButton] = useState(false);
   // True when Join Now was pressed on the "Presentation is started" view (not on a rejoin)
   const [joinedAsPresentation, setJoinedAsPresentation] = useState(false);
   console.log(joinButton, "joinButtonjoinButton");
 
   console.log(
-    { validateRoomId, validateHostEmail },
+    { validateRoomId },
     "validateRoomIdvalidateRoomId"
   );
 
@@ -252,10 +251,8 @@ const GuestJoinVideo = ({
   useEffect(() => {
     if (getValidateStringData) {
       setValidateRoomId(getValidateStringData.roomID || "");
-      setValidateHostEmail(getValidateStringData.hostEmail || "");
     } else {
       setValidateRoomId("");
-      setValidateHostEmail("");
     }
   }, [getValidateStringData]);
 
@@ -284,7 +281,6 @@ const GuestJoinVideo = ({
         GuestName: name,
         IsMuted: isPresentationJoin || !isMicEnabled,
         HideVideo: isPresentationJoin || !isWebCamEnabled,
-        ...(isPresentationJoin ? {} : { HostEmail: validateHostEmail }),
       };
       const backToLobby = () => {
         setIsWaiting(false);
@@ -298,12 +294,11 @@ const GuestJoinVideo = ({
       const sendPresentationJoin = () => {
         sessionStorage.setItem("guestInPresentation", true);
         setJoinedAsPresentation(true);
-        const { HostEmail, ...presentationData } = data;
         dispatch(
           joinGuestVideoMainApi(
             navigate,
             t,
-            { ...presentationData, IsMuted: true, HideVideo: true },
+            { ...data, IsMuted: true, HideVideo: true },
             setJoinButton,
             true,
             onPresentationCheck,
@@ -334,7 +329,6 @@ const GuestJoinVideo = ({
               ...data,
               IsMuted: !mediaOk,
               HideVideo: !mediaOk,
-              HostEmail: validateHostEmail,
             },
             setJoinButton,
             false,
