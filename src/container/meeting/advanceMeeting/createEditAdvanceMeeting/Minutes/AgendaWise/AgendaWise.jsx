@@ -12,6 +12,7 @@ import { Accordion, Col, Row } from "react-bootstrap";
 import { useRef } from "react";
 import { Upload } from "antd";
 import featherupload from "../../../../../../assets/images/featherupload.svg";
+import { pasteClipboardModule } from "../../../../../../commen/functions/quillPasteMatchers";
 import ReactQuill, { Quill } from "react-quill";
 import { useDefaultEditorFormats } from "../../../../../../commen/functions/quillDefaults";
 import RedCroseeIcon from "../../../../../../assets/images/CrossIcon.svg";
@@ -254,9 +255,7 @@ const AgendaWise = ({
       ],
       handlers: {},
     },
-    clipboard: {
-      matchVisual: true,
-    },
+    clipboard: pasteClipboardModule(true),
   };
 
   const toggleExpansion = () => {

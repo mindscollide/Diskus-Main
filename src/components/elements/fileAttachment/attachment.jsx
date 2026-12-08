@@ -32,9 +32,9 @@ const AttachmentViewer = ({
     <div className='document-container d-flex align-items-center justify-content-center mt-2 position-relative '>
       <div
         className={`${id !== 0 ? "document-card" : "document-card-none"
-          } d-flex align-items-center'`}>
-        <div className='d-flex align-items-center  overflow-hidden mx-2'>
-          <div className='icon-container me-2'>
+          } d-flex align-items-center`}>
+        <div className='d-flex align-items-center overflow-hidden mx-2 flex-grow-1 min-w-0'>
+          <div className='icon-container me-2 flex-shrink-0'>
             <img
               draggable={false}
               src={getIconSource(getFileExtension(name))}
@@ -50,7 +50,7 @@ const AttachmentViewer = ({
           </Tooltip>
         </div>
 
-        <div className='d-flex align-items-center'>
+        <div className='d-flex align-items-center flex-shrink-0 ms-auto'>
           {id !== 0 && (
             <>
               <div className='divider mx-1' />
@@ -58,6 +58,7 @@ const AttachmentViewer = ({
                 <img
                   draggable={false}
                   src={DownloadImg}
+                  className='download-icon'
                   alt=''
                   onClick={handleClickDownload}
                 />

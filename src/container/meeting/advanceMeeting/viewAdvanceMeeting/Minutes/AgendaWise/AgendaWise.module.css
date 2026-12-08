@@ -794,3 +794,8 @@ body[dir="rtl"] .popup-agenda-menu {
   overflow: hidden;
   transition: transform 0.5s ease;
 }
+
+/* Saved rich-text paragraphs: blank lines are real empty <p>, so no extra margin (avoids double gap) */
+p.minutes-text p {
+  margin: 0;
+}

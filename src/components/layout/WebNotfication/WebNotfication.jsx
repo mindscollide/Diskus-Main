@@ -225,10 +225,14 @@ const WebNotfication = ({
   // list page to pick up (proposedAction), and routes to the module that
   // owns this meeting's standardMeetingType (2=Board, 3=Committee,
   // 4=Group; 1=Quick Meeting needs no redirect).
+  // `pollID` (optional): a poll notification must open that very poll once the
+  // meeting's Polls tab is up, not just the polls listing. It is handed over via
+  // localStorage ("NotificationClickPollID"), which the Polls tab reads on mount.
   const routeMeetingTypeNotification = async (
     PayLoadData,
     proposedAction,
     message,
+    pollID = null,
   ) => {
     let Data = { MeetingID: Number(PayLoadData.MeetingID) };
     let responseData = await dispatch(
@@ -236,6 +240,9 @@ const WebNotfication = ({
     );
 
     if (responseData.responseCode === 200 && responseData?.responseResult) {
+      if (pollID) {
+        localStorage.setItem("NotificationClickPollID", pollID);
+      }
       dispatch(
         proposedAction({
           ...responseData,
@@ -452,6 +459,7 @@ const WebNotfication = ({
             PayLoadData,
             ViewMeetingDetails,
             NotificationData.notificationActionName,
+            PayLoadData.PollID,
           );
         } else if (NotificationData.notificationActionID === 13) {
           // this for Particiapnt who needs to submit a proposal date

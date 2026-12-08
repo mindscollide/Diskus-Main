@@ -15,6 +15,7 @@ import { Col, Row } from "react-bootstrap";
 import { useRef } from "react";
 import { Upload } from "antd";
 import featherupload from "../../../../../../assets/images/featherupload.svg";
+import { pasteClipboardModule } from "../../../../../../commen/functions/quillPasteMatchers";
 import ReactQuill, { Quill } from "react-quill";
 import { useDefaultEditorFormats } from "../../../../../../commen/functions/quillDefaults";
 // import EditIcon from "../../../../../../assets/images/Edit-Icon.png";
@@ -232,7 +233,7 @@ const AgendaWise = ({
         { list: "bullet" },
       ],
       handlers: {},
-      clipboard: { matchVisual: false },
+      clipboard: pasteClipboardModule(false),
     },
   };
 

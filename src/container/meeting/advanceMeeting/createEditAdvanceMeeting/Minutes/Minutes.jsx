@@ -9,6 +9,7 @@ import {
   Notification,
 } from "../../../../../components/elements";
 import { Col, Row } from "react-bootstrap";
+import { pasteClipboardModule } from "../../../../../commen/functions/quillPasteMatchers";
 import ReactQuill, { Quill } from "react-quill";
 import { useDefaultEditorFormats } from "../../../../../commen/functions/quillDefaults";
 import { useRef } from "react";
@@ -151,9 +152,7 @@ const Minutes = () => {
       ],
       handlers: {},
     },
-    clipboard: {
-      matchVisual: true,
-    },
+    clipboard: pasteClipboardModule(true),
   };
 
   useEffect(() => {

@@ -5,8 +5,12 @@ import { useTranslation } from "react-i18next"; // Importing translation hook
 import { useSelector } from "react-redux"; // Importing Redux hooks
 import { Col, Row } from "react-bootstrap"; // Importing Bootstrap components
 import ReactQuill from "react-quill";
+import { pasteClipboardModule } from "../../../../../../../../commen/functions/quillPasteMatchers";
+
 import { useDefaultEditorFormats } from "../../../../../../../../commen/functions/quillDefaults";
 import { removeHTMLTagsAndTruncate } from "../../../../../../../../commen/functions/utils";
+
+const quillModules = { clipboard: pasteClipboardModule(true) };
 
 // Functional component for editing a comment
 const EditCommentModal = ({
@@ -113,6 +117,7 @@ const EditCommentModal = ({
       <ReactQuill
         ref={setEditorRef}
         theme="snow"
+        modules={quillModules}
         value={updateMinuteData.MinuteText || ""}
         placeholder={t("Minutes-details")}
         onChange={onTextChange}

@@ -5,6 +5,7 @@ import {
   Modal,
 } from "../../../components/elements";
 import CustomUpload from "../../../components/elements/upload/Upload";
+import { pasteClipboardModule } from "../../../commen/functions/quillPasteMatchers";
 import ReactQuill, { Quill } from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { Row, Col, Container } from "react-bootstrap";
@@ -173,9 +174,7 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
       ],
       handlers: {},
     },
-    clipboard: {
-      matchVisual: true,
-    },
+    clipboard: pasteClipboardModule(true),
   };
 
   const [tasksAttachments, setTasksAttachments] = useState({

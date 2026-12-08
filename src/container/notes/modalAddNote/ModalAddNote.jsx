@@ -5,6 +5,7 @@ import {
   AttachmentViewer,
 } from "../../../components/elements";
 import { Row, Col, Container, Form } from "react-bootstrap";
+import { pasteClipboardModule } from "../../../commen/functions/quillPasteMatchers";
 import ReactQuill, { Quill } from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import "react-quill/dist/quill.snow.css";
@@ -272,9 +273,7 @@ const ModalAddNote = ({ ModalTitle }) => {
         [{ list: "ordered" }, { list: "bullet" }],
       ],
     },
-    clipboard: {
-      matchVisual: true,
-    },
+    clipboard: pasteClipboardModule(true),
   };
 
   const formats = [

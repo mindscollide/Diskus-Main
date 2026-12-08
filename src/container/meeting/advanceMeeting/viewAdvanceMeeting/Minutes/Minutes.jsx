@@ -1079,7 +1079,6 @@ const Minutes = () => {
         t,
         Data,
         "",
-
         { setShowRevisionHistory },
       ),
     );

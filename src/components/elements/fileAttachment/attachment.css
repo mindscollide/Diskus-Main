@@ -17,6 +17,10 @@
   max-width: 15rem;
   border: 1px solid #d4d4d4 !important;
 }
+.document-card .min-w-0,
+.document-card-none .min-w-0 {
+  min-width: 0;
+}
 .icon-container {
   display: flex;
   justify-content: center;
@@ -44,6 +48,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.action-button img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.action-button img.download-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .action-button:hover {

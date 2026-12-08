@@ -1903,7 +1903,7 @@ const DataRoom = () => {
                   title={text}
                   showArrow={false}
                   placement='top'
-                  className='d-flex gap-1'>
+                  className='d-flex gap-1 align-items-center'>
                   <img
                     src={getIconSource(getFileExtension(data.name))}
                     alt=''

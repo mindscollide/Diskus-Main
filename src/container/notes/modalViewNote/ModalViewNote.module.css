@@ -86,6 +86,7 @@ body[dir="rtl"] .modal-view-discription {
 }
 
 .modal-view-discription p {
+  margin: 0;
   word-wrap: break-word !important;
 }
 .modal-view-discription::-webkit-scrollbar {
