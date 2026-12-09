@@ -34,6 +34,7 @@ import {
   setVoiceControleGuest,
   setVoiceControleGuestForAllbyHost,
   setGuestVideoHostByGuid,
+  setGuestVideoHostByUserID,
   validateEncryptGuestVideoMainApi,
 } from "../../../../../store/actions/Guest_Video";
 import { useSelector } from "react-redux";
@@ -789,6 +790,12 @@ const GuestVideoCall = () => {
               JSON.stringify([{ guid: newHost.guid, userID: newHost.userID }]),
             );
           }
+        } else if (
+          data.payload.message.toLowerCase() ===
+          "HOST_TRANSFERRED_NOTIFICATION".toLowerCase()
+        ) {
+          // Manual transfer: only the new host's userID comes, so the reducer finds the row (this handler's own list can be stale)
+          dispatch(setGuestVideoHostByUserID(data.payload.newHost));
         }
       }
     } catch (error) {

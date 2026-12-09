@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { isVideoIconStateStuck } from "@/commen/functions/videoIconState";
 import styles from "./ViewMeetingDetails.module.css";
 import { useTranslation } from "react-i18next";
 import { Col, Row, Container } from "react-bootstrap";
@@ -583,13 +584,19 @@ const ViewMeetingDetails = () => {
       if (!isMeetingVideoHostCheck) {
         dispatch(participantVideoButtonState(true));
         // Jab ParticipantEnableVideoState False hoga tab maxParticipantVideoPanel open hoga
-        if (!participantEnableVideoState) {
+        if (
+          !participantEnableVideoState ||
+          isVideoIconStateStuck(participantEnableVideoState)
+        ) {
           dispatch(maxParticipantVideoCallPanel(true));
         }
       } else {
         localStorage.setItem("isMeetingVideoHostCheck", true);
         dispatch(videoIconOrButtonState(true));
-        if (!enableDisableVideoState) {
+        if (
+          !enableDisableVideoState ||
+          isVideoIconStateStuck(enableDisableVideoState)
+        ) {
           let data = {
             MeetingId: Number(currentMeetingID),
             VideoCallURL: String(currentMeetingVideoURL),

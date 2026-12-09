@@ -521,6 +521,27 @@ const GuestVideoReducer = (state = initialState, action) => {
       };
     }
 
+    case actions.SET_GUEST_VIDEO_HOST_BY_USERID: {
+      // Guests have userID 0 and cannot be transferred to; leave the list alone when the new host is not in it
+      const newHostID = Number(action.payload);
+      if (
+        !Array.isArray(state.getAllParticipantGuest) ||
+        !(newHostID > 0) ||
+        !state.getAllParticipantGuest.some(
+          (p) => Number(p.userID) === newHostID,
+        )
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        getAllParticipantGuest: state.getAllParticipantGuest.map((p) => ({
+          ...p,
+          isHost: Number(p.userID) === newHostID,
+        })),
+      };
+    }
+
     case actions.GET_VIDEO_PARTICIPANTS_FOR_GUEST_FAIL: {
       return {
         ...state,

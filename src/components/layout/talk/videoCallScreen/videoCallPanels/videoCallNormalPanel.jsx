@@ -1597,10 +1597,8 @@ const VideoPanelNormal = () => {
               };
               console.log("busyCall");
               dispatch(isSharedScreenTriggeredApi(navigate, t, data));
-            } else if (
-              (presenterViewFlag && presenterViewHostFlag) ||
-              alreadyInMeetingVideo
-            ) {
+            } else if (presenterViewFlag && presenterViewHostFlag) {
+              // alreadyInMeetingVideo is true for everyone in a meeting video, so it cannot tell a presenter from a cancelled share picker
               console.log("busyCall");
               let isMeetingVideoHostCheck = JSON.parse(
                 localStorage.getItem("isMeetingVideoHostCheck"),
@@ -1658,6 +1656,10 @@ const VideoPanelNormal = () => {
                   stopApiCalledRef.current = false; // Reset on error
                 }
               }
+            } else {
+              // Share picker cancelled (no share, no presentation): drop the markers the share button left behind
+              sessionStorage.removeItem("nonPresenter");
+              sessionStorage.removeItem("isNonPresenterScreenShare");
             }
           }
 

@@ -2081,6 +2081,14 @@ const setGuestVideoHostByGuid = (guid) => {
   };
 };
 
+// HOST_TRANSFERRED_NOTIFICATION carries only the new host's userID: mark that row in the guest's list
+const setGuestVideoHostByUserID = (userID) => {
+  return {
+    type: actions.SET_GUEST_VIDEO_HOST_BY_USERID,
+    payload: userID,
+  };
+};
+
 const getVideoCallParticipantGuestFail = (message) => {
   return {
     type: actions.GET_VIDEO_PARTICIPANTS_FOR_GUEST_FAIL,
@@ -2291,6 +2299,7 @@ export {
   setVoiceControleGuestForAllbyHost,
   transferMeetingHostSuccess,
   setGuestVideoHostByGuid,
+  setGuestVideoHostByUserID,
   guestEmptySession,
   guestHostEmailUpdated,
   joinPresenterViewGuestMainApi,
