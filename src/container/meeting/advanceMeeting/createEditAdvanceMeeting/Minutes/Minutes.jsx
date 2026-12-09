@@ -802,6 +802,7 @@ const Minutes = () => {
                     xs={12}
                     className={styles["Arabic_font_Applied"]}>
                     <ReactQuill
+                      key={currentLanguage}
                       ref={setEditorRef}
                       theme='snow'
                       value={addNoteFields.Description.value || ""}

@@ -182,7 +182,7 @@ const CommitteePublishedMeetingList = () => {
     loadCommitteeMeetings,
   } = useCommitteeContext();
 
-
+  console.log(committeePublishedMeetingData, "committeePublishedMeetingDatacommitteePublishedMeetingData")
   const { setIsQuickMeetingView } = useNewMeetingContext();
 
   // ─── Local state ──────────────────────────────────────────────────────────
@@ -670,7 +670,7 @@ const CommitteePublishedMeetingList = () => {
               setOpenPopoverMeetingID(null);
               groupChatInitiation(record);
             }}>
-            <img src={ChatIcon} alt='' width='16' height='16' />
+            <img src={ChatIcon} alt=''  />
             <span>{t("Talk")}</span>
           </div>
         )}

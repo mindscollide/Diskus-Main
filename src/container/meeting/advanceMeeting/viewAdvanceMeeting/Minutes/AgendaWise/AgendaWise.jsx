@@ -1098,6 +1098,7 @@ const AgendaWise = ({
                     isSearchable={false}
                   />
                   <ReactQuill
+                    key={currentLanguage}
                     ref={setEditorRef}
                     theme='snow'
                     value={addNoteFields.Description.value || ""}

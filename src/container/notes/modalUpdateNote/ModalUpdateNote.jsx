@@ -657,6 +657,7 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
                   <Row className={styles["QuillRow"]}>
                     <Col lg={12} md={12} sm={12} xs={12} className="mt-1">
                       <ReactQuill
+                        key={currentLanguage}
                         ref={setEditorRef}
                         theme="snow"
                         value={addNoteFields.Description.value}

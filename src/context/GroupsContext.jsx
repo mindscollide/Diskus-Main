@@ -132,9 +132,9 @@ export const GroupsProvider = ({ children }) => {
 
   const [currentViewGroupTabs, setCurrentViewGroupTabs] = useState(1);
 
-    const [groupParticipantProposedMeetingEmailRouteData, setGroupParticipantProposedMeetingEmailRouteData]= useState(null);
-  
-     const [groupOrganizerProposedMeetingEmailRouteData, setGroupOrganizerProposedMeetingEmailRouteData]= useState(null)
+  const [groupParticipantProposedMeetingEmailRouteData, setGroupParticipantProposedMeetingEmailRouteData] = useState(null);
+
+  const [groupOrganizerProposedMeetingEmailRouteData, setGroupOrganizerProposedMeetingEmailRouteData] = useState(null)
 
   // =========================
   // HELPERS
@@ -214,11 +214,16 @@ export const GroupsProvider = ({ children }) => {
       if (!GroupMeetingMQTT) return;
 
       const callAddAndUpdateGroupMeeting = async () => {
-        const { groupID, meeting } = GroupMeetingMQTT;
+        const { groupID, meeting, talkGroupID } = GroupMeetingMQTT;
         const incomingGroupID = Number(groupID);
         const currentGroupID = Number(groupInfo?.groupID ?? ViewGroupID);
 
         if (incomingGroupID !== currentGroupID) return;
+
+        let newUpdatedData = {
+          ...meeting,
+          talkGroupID: talkGroupID
+        }
 
         const meetingData = GroupMeetingMQTT.meeting;
         if (!meetingData?.pK_MDID) return;
@@ -227,7 +232,7 @@ export const GroupsProvider = ({ children }) => {
         // whichever tab happens to be active when the MQTT arrives (that
         // previously let a publish event add the meeting to the Proposed
         // or Draft tab if the user was viewing it at the time).
-        const newMeetingData = await mqttMeetingData(meeting, 1);
+        const newMeetingData = await mqttMeetingData(newUpdatedData, 1);
 
         setGroupPublishedMeetingData((prev) => {
           const existingIndex = prev.findIndex(
@@ -637,12 +642,12 @@ export const GroupsProvider = ({ children }) => {
             let mergedMeetingData =
               Number(meetingData.senderID) !== currentUserID
                 ? {
-                    ...getMeetingData,
-                    meetingPoll: {
-                      ...getMeetingData.meetingPoll,
-                      isVoted: updatedRows[indexToUpdate]?.meetingPoll?.isVoted,
-                    },
-                  }
+                  ...getMeetingData,
+                  meetingPoll: {
+                    ...getMeetingData.meetingPoll,
+                    isVoted: updatedRows[indexToUpdate]?.meetingPoll?.isVoted,
+                  },
+                }
                 : getMeetingData;
 
             updatedRows[indexToUpdate] = mergedMeetingData;

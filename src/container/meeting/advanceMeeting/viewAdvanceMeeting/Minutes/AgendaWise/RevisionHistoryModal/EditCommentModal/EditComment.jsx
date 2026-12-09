@@ -115,6 +115,7 @@ const EditCommentModal = ({
       />
 
       <ReactQuill
+        key={currentLanguage}
         ref={setEditorRef}
         theme="snow"
         modules={quillModules}
