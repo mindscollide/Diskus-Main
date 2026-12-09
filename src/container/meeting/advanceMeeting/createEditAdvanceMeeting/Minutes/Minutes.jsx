@@ -9,10 +9,7 @@ import {
   Notification,
 } from "../../../../../components/elements";
 import { Col, Row } from "react-bootstrap";
-import { pasteClipboardModule } from "../../../../../commen/functions/quillPasteMatchers";
-import ReactQuill, { Quill } from "react-quill";
-import { useDefaultEditorFormats } from "../../../../../commen/functions/quillDefaults";
-import { useRef } from "react";
+import RichTextEditor from "../../../../../components/elements/RichTextEditor/RichTextEditor";
 import { Upload } from "antd";
 import featherupload from "../../../../../assets/images/featherupload.svg";
 import UnsavedMinutes from "./UnsavedFileUploadMinutes/UnsavedMinutes";
@@ -69,9 +66,6 @@ const Minutes = () => {
   const dispatch = useDispatch();
   let userID = localStorage.getItem("userID");
   let currentLanguage = localStorage.getItem("i18nextLng");
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
   const { Dragger } = Upload;
   const generalMinutes = useSelector(
     (state) => state.NewMeetingreducer.generalMinutes,
@@ -132,28 +126,6 @@ const Minutes = () => {
     value: 0,
   });
 
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [{ font: ["impact", "courier", "comic", "Montserrat"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-      handlers: {},
-    },
-    clipboard: pasteClipboardModule(true),
-  };
 
   useEffect(() => {
  
@@ -801,19 +773,14 @@ const Minutes = () => {
                     sm={12}
                     xs={12}
                     className={styles["Arabic_font_Applied"]}>
-                    <ReactQuill
-                      key={currentLanguage}
-                      ref={setEditorRef}
-                      theme='snow'
-                      value={addNoteFields.Description.value || ""}
-                      placeholder={t("Minutes-details")}
-                      onChange={onTextChange}
-                      modules={modules}
-                      className={styles["quill-height-addNote"]}
-                      style={{
-                        direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                      }}
-                    />
+                    <RichTextEditor
+          key={currentLanguage}
+          value={addNoteFields.Description.value || ""}
+          placeholder={t("Minutes-details")}
+          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
+          className={styles["quill-height-addNote"]}
+          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
+        />
                   </Col>
                 </Row>
                 <Row className='mt-5'>

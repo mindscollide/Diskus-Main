@@ -9,12 +9,9 @@ import {
 } from "../../../../../../components/elements";
 import Select from "react-select";
 import { Accordion, Col, Row } from "react-bootstrap";
-import { useRef } from "react";
 import { Upload } from "antd";
 import featherupload from "../../../../../../assets/images/featherupload.svg";
-import { pasteClipboardModule } from "../../../../../../commen/functions/quillPasteMatchers";
-import ReactQuill, { Quill } from "react-quill";
-import { useDefaultEditorFormats } from "../../../../../../commen/functions/quillDefaults";
+import RichTextEditor from "../../../../../../components/elements/RichTextEditor/RichTextEditor";
 import RedCroseeIcon from "../../../../../../assets/images/CrossIcon.svg";
 import EditIcon from "../../../../../../assets/images/Edit-Icon.png";
 import { useSelector } from "react-redux";
@@ -76,9 +73,6 @@ const AgendaWise = ({
   const AllAgendas = useSelector(
     (state) => state.AgendaWiseAgendaListReducer.AllAgendas,
   );
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
   const { Dragger } = Upload;
   const [fileForSend, setFileForSend] = useState([]);
   const [previousFileIDs, setPreviousFileIDs] = useState([]);
@@ -235,28 +229,6 @@ const AgendaWise = ({
   }, {});
 
   let userID = localStorage.getItem("userID");
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [{ font: ["impact", "courier", "comic", "Montserrat"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-      handlers: {},
-    },
-    clipboard: pasteClipboardModule(true),
-  };
 
   const toggleExpansion = () => {
     setExpanded(!expanded);
@@ -781,19 +753,14 @@ const AgendaWise = ({
                   sm={12}
                   xs={12}
                   className={styles["Arabic_font_Applied"]}>
-                  <ReactQuill
-                    key={currentLanguage}
-                    ref={setEditorRef}
-                    theme='snow'
-                    value={addAgendaWiseFields.Description.value || ""}
-                    placeholder={t("Minutes-details")}
-                    onChange={onTextChange}
-                    modules={modules}
-                    className={styles["quill-height-addNote"]}
-                    style={{
-                      direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                    }}
-                  />
+                  <RichTextEditor
+          key={currentLanguage}
+          value={addAgendaWiseFields.Description.value || ""}
+          placeholder={t("Minutes-details")}
+          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
+          className={styles["quill-height-addNote"]}
+          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
+        />
                 </Col>
               </Row>
               <Row className='mt-5'>

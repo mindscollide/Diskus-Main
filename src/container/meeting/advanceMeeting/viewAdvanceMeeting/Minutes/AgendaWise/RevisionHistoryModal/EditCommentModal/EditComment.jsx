@@ -1,16 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { Button, TextField } from "../../../../../../../../components/elements"; // Importing necessary components
 import styles from "./EditComment.module.css"; // Importing CSS styles
 import { useTranslation } from "react-i18next"; // Importing translation hook
 import { useSelector } from "react-redux"; // Importing Redux hooks
 import { Col, Row } from "react-bootstrap"; // Importing Bootstrap components
-import ReactQuill from "react-quill";
-import { pasteClipboardModule } from "../../../../../../../../commen/functions/quillPasteMatchers";
+import RichTextEditor from "../../../../../../../../components/elements/RichTextEditor/RichTextEditor";
 
-import { useDefaultEditorFormats } from "../../../../../../../../commen/functions/quillDefaults";
 import { removeHTMLTagsAndTruncate } from "../../../../../../../../commen/functions/utils";
 
-const quillModules = { clipboard: pasteClipboardModule(true) };
 
 // Functional component for editing a comment
 const EditCommentModal = ({
@@ -24,9 +21,6 @@ const EditCommentModal = ({
   const { t } = useTranslation(); // Translation hook
 
   let currentLanguage = localStorage.getItem("i18nextLng");
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
 
   const { currentMeetingMinutesToReviewData } = useSelector(
     (state) => state.MinutesReducer
@@ -114,19 +108,14 @@ const EditCommentModal = ({
         disable={true}
       />
 
-      <ReactQuill
-        key={currentLanguage}
-        ref={setEditorRef}
-        theme="snow"
-        modules={quillModules}
-        value={updateMinuteData.MinuteText || ""}
-        placeholder={t("Minutes-details")}
-        onChange={onTextChange}
-        className={styles["quill-height-addNote"]}
-        style={{
-          direction: currentLanguage === "ar" ? "rtl" : "ltr",
-        }}
-      />
+      <RichTextEditor
+          key={currentLanguage}
+          value={updateMinuteData.MinuteText || ""}
+          placeholder={t("Minutes-details")}
+          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
+          className={styles["quill-height-addNote"]}
+          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
+        />
 
       <Row className="mt-4">
         <Col

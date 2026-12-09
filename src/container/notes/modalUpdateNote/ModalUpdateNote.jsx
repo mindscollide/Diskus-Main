@@ -1,17 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   AttachmentViewer,
   Button,
   Modal,
 } from "../../../components/elements";
 import CustomUpload from "../../../components/elements/upload/Upload";
-import { pasteClipboardModule } from "../../../commen/functions/quillPasteMatchers";
-import ReactQuill, { Quill } from "react-quill";
+import RichTextEditor from "../../../components/elements/RichTextEditor/RichTextEditor";
 import "react-quill/dist/quill.snow.css";
 import { Row, Col, Container } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import styles from "./ModalUpdateNote.module.css";
-import { attachDefaultEditorFormats } from "../../../commen/functions/quillDefaults";
 import Form from "react-bootstrap/Form";
 import {
   DeleteNotesDocumentsAPI,
@@ -40,7 +38,6 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
     (state) => state.DataRoomReducer.Loading
   );
   const [isUpdateNote, setIsUpdateNote] = useState(true);
-  const editorRef = useRef(null);
   const [updateConfirmation, setUpdateConfirmation] = useState(false);
   const [closeConfirmationBox, setCloseConfirmationBox] = useState(false);
   const [isDeleteNote, setIsDeleteNote] = useState(false);
@@ -68,22 +65,6 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
   //Extrating Files Data of Particular Notes
   const [previousIDs, setPreviousIDs] = useState([]);
 
-  // Word-like default: text typed into an empty editor gets the font the toolbar
-  // shows as selected (this toolbar has no size picker, so only the font); see
-  // quillDefaults.js. Attached from a callback ref because the editor is created
-  // inside the Modal, a render after this component mounts.
-  const detachDefaultFormats = useRef(null);
-  const setEditorRef = useCallback((instance) => {
-    detachDefaultFormats.current?.();
-    detachDefaultFormats.current = null;
-    editorRef.current = instance;
-    if (instance) {
-      detachDefaultFormats.current = attachDefaultEditorFormats(
-        instance.getEditor(),
-        { size: null },
-      );
-    }
-  }, []);
 
   useEffect(() => {
     try {
@@ -153,29 +134,6 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
 
   const [isStarred, setIsStarrted] = useState(false);
 
-  //For Adding Additional Components in the React Quill
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [{ font: ["impact", "courier", "comic", "Montserrat"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-      handlers: {},
-    },
-    clipboard: pasteClipboardModule(true),
-  };
 
   const [tasksAttachments, setTasksAttachments] = useState({
     TasksAttachments: [],
@@ -656,18 +614,12 @@ const ModalUpdateNote = ({ ModalTitle, setUpdateNotes, updateNotes, flag }) => {
 
                   <Row className={styles["QuillRow"]}>
                     <Col lg={12} md={12} sm={12} xs={12} className="mt-1">
-                      <ReactQuill
+                      <RichTextEditor
                         key={currentLanguage}
-                        ref={setEditorRef}
-                        theme="snow"
-                        value={addNoteFields.Description.value}
-                        // defaultValue={addNoteFields.Description.value}
-                        onChange={onTextChange}
-                        modules={modules}
+                        value={addNoteFields.Description.value || ""}
+                        onChange={(html) => onTextChange(html, { ops: [] }, "user")}
                         className={styles["quill-update-height"]}
-                        style={{
-                          direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                        }}
+                        direction={currentLanguage === "ar" ? "rtl" : "ltr"}
                       />
                     </Col>
                   </Row>
