@@ -651,24 +651,34 @@ body[dir="rtl"] img.Attachment {
 }
 
 .agenda-wise-minutes {
+  /* the add-minute form must not scroll by itself: only the list of saved minutes
+     below it does (see .agenda-wise-minutes-list) */
+  padding-right: 10px;
+}
+
+body[dir="rtl"] .agenda-wise-minutes {
+  padding-right: 0;
+  padding-left: 10px;
+}
+
+.agenda-wise-minutes-list {
   max-height: 370px;
   overflow: hidden auto;
   padding-right: 10px;
 }
 
-body[dir="rtl"] .agenda-wise-minutes {
-  max-height: 370px;
-  overflow: hidden auto;
+body[dir="rtl"] .agenda-wise-minutes-list {
+  padding-right: 0;
   padding-left: 10px;
 }
 
-.agenda-wise-minutes::-webkit-scrollbar {
+.agenda-wise-minutes-list::-webkit-scrollbar {
   width: 0.4rem !important;
   border-radius: 20px !important;
   background-color: #e1e1e1 !important;
 }
 
-.agenda-wise-minutes::-webkit-scrollbar-thumb {
+.agenda-wise-minutes-list::-webkit-scrollbar-thumb {
   border-radius: 20px !important;
   background: #a2a2a2 !important;
   margin-left: -15px !important;
@@ -793,4 +803,9 @@ body[dir="rtl"] .popup-agenda-menu {
   height: 0px;
   overflow: hidden;
   transition: transform 0.5s ease;
+}
+
+/* Saved rich-text paragraphs: blank lines are real empty <p>, so no extra margin (avoids double gap) */
+p.minutes-text p {
+  margin: 0;
 }

@@ -659,3 +659,8 @@ body[dir="rtl"] .wrapper-userlist-subagenda {
   font-weight: 600;
   color: #f16b6b !important;
 }
+
+/* Saved rich-text paragraphs: blank lines are real empty <p>, so no extra margin (avoids double gap) */
+p.minutes-text p {
+  margin: 0;
+}

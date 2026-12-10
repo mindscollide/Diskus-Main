@@ -190,7 +190,7 @@ body[dir="rtl"] .updateNotes_titleInputForContactFieldAdminUserFreeTrial {
   min-width: 502px;
   position: relative !important;
   height: 39px !important;
-  padding-right: 35px !important;
+  padding-right: 50px !important;
 }
 
 @media screen and (max-width: 1224px) {
@@ -220,6 +220,22 @@ body[dir="rtl"] .updateNotes_titleInputForContactFieldAdminUserFreeTrial {
   color: #5a5a5a !important;
 }
 
+/* A value picked from the browser's autofill suggestions must look like a
+   typed one (the browser otherwise applies its own bold text and tinted
+   background). */
+.PollingCreateModal:-webkit-autofill,
+.PollingCreateModal:-webkit-autofill:hover,
+.PollingCreateModal:-webkit-autofill:focus,
+.PollingCreateModal:-webkit-autofill:active {
+  -webkit-text-fill-color: #5a5a5a !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  caret-color: #5a5a5a;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  font-family: inherit;
+}
+
 .PollingCreateModal2 {
   height: 39px !important;
   padding: 12px 16px !important;
@@ -232,6 +248,21 @@ body[dir="rtl"] .updateNotes_titleInputForContactFieldAdminUserFreeTrial {
   font-weight: 500;
   color: #5a5a5a !important;
   height: 39px !important;
+}
+
+/* Same for the Committee/other poll fields that use pollingCreateTitle:
+   an autofilled value keeps the typed look instead of the browser's own. */
+.pollingCreateTitle:-webkit-autofill,
+.pollingCreateTitle:-webkit-autofill:hover,
+.pollingCreateTitle:-webkit-autofill:focus,
+.pollingCreateTitle:-webkit-autofill:active {
+  -webkit-text-fill-color: #5a5a5a !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  caret-color: #5a5a5a;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  font-family: inherit;
 }
 
 .search_voterInput {

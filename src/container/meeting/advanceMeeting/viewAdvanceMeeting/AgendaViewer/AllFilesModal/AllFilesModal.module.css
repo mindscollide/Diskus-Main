@@ -53,13 +53,23 @@ body[dir="rtl"] span.fileNameAttachment {
   max-height: 280px;
   width: 100%;
   padding-right: 10px;
+  padding-left: 2px;
+}
+
+.FileSectionHeight > :global(.row) {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  --bs-gutter-x: 0;
 }
 
 .FilesList {
-  border: 1px solid #e1e1e1;
-  border-left: 2px solid #e1e1e1;
-  padding: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #e1e1e1 !important;
+  border-left: 1px solid #e1e1e1 !important;
+  padding: 10px !important;
   margin-bottom: 10px;
+  border-radius: 4px;
 }
 
 .fileName{

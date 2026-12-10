@@ -79,6 +79,22 @@ import { resetViewGroupDetails } from "../../../../store/actions/Groups_actions"
 import { resetViewCommitteeDetails } from "../../../../store/actions/Committee_actions";
 import { HIDE_VIDEO } from "../../../../commen/featureFlags";
 
+// Keeps a conditionally rendered modal mounted for `delay` ms after its flag
+// turns false, so the modal's own fade-out animation can play instead of the
+// modal disappearing the instant it is unmounted.
+const useDelayedUnmount = (isOpen, delay = 350) => {
+  const [mounted, setMounted] = useState(Boolean(isOpen));
+  useEffect(() => {
+    if (isOpen) {
+      setMounted(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => setMounted(false), delay);
+    return () => clearTimeout(timer);
+  }, [isOpen, delay]);
+  return Boolean(isOpen) || mounted;
+};
+
 const ViewMeetingModal = () => {
   const { t } = useTranslation();
   const location = useLocation();
@@ -174,6 +190,13 @@ const ViewMeetingModal = () => {
   );
   const meetingIdReducer = useSelector((state) => state.meetingIdReducer);
   const NewMeetingreducer = useSelector((state) => state.NewMeetingreducer);
+  // keep the agenda voting modals mounted until their fade-out has played
+  const renderIntiminationModal = useDelayedUnmount(
+    votingStartedAgendaIntiminationModalState,
+  );
+  const renderCastVoteModal = useDelayedUnmount(
+    NewMeetingreducer.castVoteAgendaPage,
+  );
   const MeetingAgendaReducer = useSelector((state) => state.MeetingAgendaReducer);
   const { meetingID } = useSelector(
     (state) => state.NewMeetingreducer.currentMeetingInfo,
@@ -1143,7 +1166,7 @@ const ViewMeetingModal = () => {
         </Row>
       </section>
 
-      {votingStartedAgendaIntiminationModalState && (
+      {renderIntiminationModal && (
         <VotingPollAgendaIntiminationModal
           AgendaVotingModalStartedData={AgendaVotingModalStartedData}
         />
@@ -1152,7 +1175,7 @@ const ViewMeetingModal = () => {
       {endMeetingModal && <NewEndMeetingModal />}
       {maximizeParticipantVideoFlag && <ParticipantVideoCallComponent />}
 
-      {NewMeetingreducer.castVoteAgendaPage && (
+      {renderCastVoteModal && (
         <CastVoteAgendaModal
           AgendaVotingModalStartedData={AgendaVotingModalStartedData}
         />

@@ -112,7 +112,7 @@ const VersionHistory = ({ setShowVersionHistory }) => {
                                               <AttachmentViewer
                                                 name={data?.displayFileName}
                                                 id={data?.pK_FileID}
-                                                fk_UID={data?.fK_UserID}
+                                                // fk_UID={data?.fK_UserID}
                                                 data={data}
                                               />
                                             </Col>

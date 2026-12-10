@@ -46,9 +46,16 @@ const VotingPollAgendaIntiminationModal = ({
   }, [])
 
   useEffect(() => {
-    if (agendaVotingEndedData?.agendaID === AgendaVotingModalStartedData?.agendaID && agendaVotingEndedData?.meetingID === AgendaVotingModalStartedData?.meetingID) {
-
-      console.log("Agenda Voting Ended Data", { agendaVotingEndedData, AgendaVotingModalStartedData }, "Agenda Voting Ended Data");
+    // Without this guard two missing values (undefined === undefined) would
+    // count as a match, and ids may arrive as number vs string.
+    if (
+      agendaVotingEndedData &&
+      AgendaVotingModalStartedData &&
+      String(agendaVotingEndedData.agendaID) ===
+        String(AgendaVotingModalStartedData.agendaID) &&
+      Number(agendaVotingEndedData.meetingID) ===
+        Number(AgendaVotingModalStartedData.meetingID)
+    ) {
       dispatch(AgendaPollVotingStartedAction(false));
       dispatch(meetingAgendaEndedMQTT(null));
       // dispatch(meetingAgendaStartedMQTT(null));

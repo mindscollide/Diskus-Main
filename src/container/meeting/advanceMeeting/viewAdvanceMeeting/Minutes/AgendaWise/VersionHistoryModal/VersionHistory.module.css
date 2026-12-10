@@ -560,3 +560,8 @@ body[dir="rtl"] .Cancel:is(:active, :hover, :focus, :focus-visible) {
 .positioning-tb {
   margin-top: 10px !important;
 }
+
+/* Saved rich-text paragraphs: blank lines are real empty <p>, so no extra margin (avoids double gap) */
+p.minutes-text p {
+  margin: 0;
+}

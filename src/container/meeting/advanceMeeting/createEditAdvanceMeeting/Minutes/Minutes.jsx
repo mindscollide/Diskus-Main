@@ -9,9 +9,7 @@ import {
   Notification,
 } from "../../../../../components/elements";
 import { Col, Row } from "react-bootstrap";
-import ReactQuill, { Quill } from "react-quill";
-import { useDefaultEditorFormats } from "../../../../../commen/functions/quillDefaults";
-import { useRef } from "react";
+import RichTextEditor from "../../../../../components/elements/RichTextEditor/RichTextEditor";
 import { Upload } from "antd";
 import featherupload from "../../../../../assets/images/featherupload.svg";
 import UnsavedMinutes from "./UnsavedFileUploadMinutes/UnsavedMinutes";
@@ -68,9 +66,6 @@ const Minutes = () => {
   const dispatch = useDispatch();
   let userID = localStorage.getItem("userID");
   let currentLanguage = localStorage.getItem("i18nextLng");
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
   const { Dragger } = Upload;
   const generalMinutes = useSelector(
     (state) => state.NewMeetingreducer.generalMinutes,
@@ -131,30 +126,6 @@ const Minutes = () => {
     value: 0,
   });
 
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [{ font: ["impact", "courier", "comic", "Montserrat"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-      handlers: {},
-    },
-    clipboard: {
-      matchVisual: true,
-    },
-  };
 
   useEffect(() => {
  
@@ -262,6 +233,20 @@ const Minutes = () => {
       let sizezero = true;
       let size = true;
 
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
+
       if (fileAttachments.length > 4) {
         show(t("Not-allowed-more-than-5-files"), "error");
         return;
@@ -336,7 +321,7 @@ const Minutes = () => {
       if (
         generalMinutesDocument !== undefined &&
         generalMinutesDocument !== null &&
-        generalMinutesDocument.data.length > 0
+        generalMinutesDocument.data?.length > 0
       ) {
         let files = [];
         let prevData = [];
@@ -376,6 +361,9 @@ const Minutes = () => {
         {},
       ),
     );
+    // Coming back from the Agenda-wise tab: start with an empty General editor
+    // (same as the View Meeting Minutes tab).
+    if (!general) handleResetBtnFunc();
     setAgenda(false);
     setGeneral(true);
   };
@@ -413,7 +401,8 @@ const Minutes = () => {
     let newFolder = [];
     let newfile = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -424,10 +413,7 @@ const Minutes = () => {
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
 
       await dispatch(
         saveFilesMeetingMinutesApi(
@@ -550,7 +536,8 @@ const Minutes = () => {
     let newfile = [...previousFileIDs];
     let fileObj = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -560,10 +547,7 @@ const Minutes = () => {
             fileObj,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, fileObj, mapFolderId, newfile),
       );
@@ -582,6 +566,15 @@ const Minutes = () => {
         UpdateFileList: newfile.map((data, index) => {
           return { PK_FileID: Number(data.pK_FileID) };
         }),
+      };
+      await dispatch(SaveMinutesDocumentsApiFunc(navigate, docsData, t));
+    } else {
+      // Every attached file was removed (and none added): the empty list still has
+      // to be saved, otherwise the removed files stay attached to the minute.
+      let docsData = {
+        FK_MeetingGeneralMinutesID: updateData.minuteID,
+        FK_MDID: meetingID,
+        UpdateFileList: [],
       };
       await dispatch(SaveMinutesDocumentsApiFunc(navigate, docsData, t));
     }
@@ -639,23 +632,8 @@ const Minutes = () => {
         setUseCase(3);
       } else {
         setFileAttachments([]);
-        // setSceduleMeeting(false);
-        dispatch(showUnsaveMinutesFileUpload(false));
-        let searchData = {
-          Date: "",
-          Title: "",
-          HostName: "",
-          UserID: Number(userID),
-          PageNumber:
-            meetingPageCurrent !== null ? Number(meetingPageCurrent) : 1,
-          Length: meetingpageRow !== null ? Number(meetingpageRow) : 30,
-          PublishedMeetings:
-            currentView && Number(currentView) === 1 ? true : false,
-          ProposedMeetings:
-            currentView && Number(currentView) === 2 ? true : false,
-        };
-
-        dispatch(listOfMeetingsApi(navigate, t, searchData));
+        // Same as the General tab: ask for confirmation, then leave to the listing.
+        setGoBackCancelModal(true);
       }
     } else if (general) {
       if (
@@ -762,8 +740,8 @@ const Minutes = () => {
             text={t("Agenda-wise")}
             className={
               agenda
-                ? styles["Button_General"]
-                : styles["Button_General_nonActive"]
+                ? styles["Button_Agenda"]
+                : styles["Button_Agenda_nonActive"]
             }
             onClick={handleAgendaWiseClick}
           />
@@ -802,21 +780,17 @@ const Minutes = () => {
                     sm={12}
                     xs={12}
                     className={styles["Arabic_font_Applied"]}>
-                    <ReactQuill
-                      ref={setEditorRef}
-                      theme='snow'
-                      value={addNoteFields.Description.value || ""}
-                      placeholder={t("Minutes-details")}
-                      onChange={onTextChange}
-                      modules={modules}
-                      className={styles["quill-height-addNote"]}
-                      style={{
-                        direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                      }}
-                    />
+                    <RichTextEditor
+          key={currentLanguage}
+          value={addNoteFields.Description.value || ""}
+          placeholder={t("Minutes-details")}
+          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
+          className={styles["quill-height-addNote"]}
+          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
+        />
                   </Col>
                 </Row>
-                <Row className='mt-5'>
+                <Row className='mt-2'>
                   <Col>
                     <p
                       className={
@@ -838,14 +812,14 @@ const Minutes = () => {
                     className='d-flex gap-2 justify-content-end'>
                     <Button
                       text={t("Reset")}
-                      className={styles["Previous_Button"]}
+                      className={styles["Reset_Button"]}
                       onClick={handleResetBtnFunc}
                     />
                     {isEdit === true ? (
                       <>
                         <Button
                           text={t("Update")}
-                          className={styles["Button_General"]}
+                          className={styles["Button_Save"]}
                           onClick={handleUpdateFunc}
                         />
                       </>
@@ -853,7 +827,7 @@ const Minutes = () => {
                       <>
                         <Button
                           text={t("Save")}
-                          className={styles["Button_General"]}
+                          className={styles["Button_Save"]}
                           onClick={handleAddClick}
                         />
                       </>
@@ -1077,7 +1051,7 @@ const Minutes = () => {
                                       (filesname, index) => {
                                         return (
                                           <>
-                                            <Col lg={3} md={3} sm={12}>
+                                            <Col lg={2} md={2} sm={2}>
                                               <AttachmentViewer
                                                 name={filesname.displayFileName}
                                                 data={filesname}

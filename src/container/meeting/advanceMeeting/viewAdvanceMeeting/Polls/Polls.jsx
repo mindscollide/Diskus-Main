@@ -301,6 +301,32 @@ const Polls = () => {
   };
 
   useEffect(() => {
+    // A "poll created in the meeting" notification (WebNotfication) leaves the poll's
+    // id here: open that poll (vote view) instead of only showing the listing. It is
+    // consumed once, so coming back to this tab later does not reopen it. The old
+    // flag-based flow below keeps handling its own case.
+    const notificationPollID = Number(
+      localStorage.getItem("NotificationClickPollID"),
+    );
+    const legacyNotificationFlow =
+      JSON.parse(localStorage.getItem("AdvanceMeetingOperations")) === true &&
+      JSON.parse(localStorage.getItem("viewadvanceMeetingPolls")) === true;
+    if (notificationPollID && !legacyNotificationFlow) {
+      localStorage.removeItem("NotificationClickPollID");
+      dispatch(
+        getPollByPollIdforMeeting(
+          navigate,
+          { PollID: notificationPollID, UserID: parseInt(userID) },
+          2,
+          t,
+          setEditPolls,
+          setvotePolls,
+          setUnPublished,
+          setViewPublishedPoll,
+        ),
+      );
+    }
+
     if (JSON.parse(localStorage.getItem("AdvanceMeetingOperations")) === true) {
       //For Polls Notification Click Handling
       if (

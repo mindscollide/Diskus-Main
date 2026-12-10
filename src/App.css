@@ -4191,6 +4191,21 @@ input:-webkit-autofill {
   background-color: #fff !important;
 }
 
+/* A value picked from the browser's autofill suggestions keeps the field's
+   own text colour instead of the browser's default (black), so it looks the
+   same as a typed value in every input. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
+  -webkit-text-fill-color: currentColor !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+}
+
 .accordion-button:focus {
   box-shadow: none !important;
 }

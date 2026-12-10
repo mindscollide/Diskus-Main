@@ -7,6 +7,9 @@ const FilesMappingAgendaWiseMinutes = ({
   Itemsdata,
   showMore,
   detailIndex,
+  downloadDocument,
+  pdfData,
+  getFileExtension,
 }) => {
   return (
     <>
@@ -18,8 +21,14 @@ const FilesMappingAgendaWiseMinutes = ({
                 <Col lg={4} md={4} sm={4} key={`${parentIndex}-${index}`}>
                   <AttachmentViewer
                     data={data}
-                    id={0}
+                    id={data.pK_FileID}
+                    fk_UID={0}
+                    canDelete={false}
                     name={data.displayFileName}
+                    handleClickDownload={() => downloadDocument?.(data)}
+                    handleEyeIcon={() =>
+                      pdfData?.(data, getFileExtension?.(data?.displayFileName))
+                    }
                   />
                 </Col>
               ));

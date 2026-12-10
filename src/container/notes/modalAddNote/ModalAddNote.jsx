@@ -1,15 +1,14 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Button,
   Modal,
   AttachmentViewer,
 } from "../../../components/elements";
 import { Row, Col, Container, Form } from "react-bootstrap";
-import ReactQuill, { Quill } from "react-quill";
+import RichTextEditor from "../../../components/elements/RichTextEditor/RichTextEditor";
 import "react-quill/dist/quill.snow.css";
 import "react-quill/dist/quill.snow.css";
 import styles from "./ModalAddNote.module.css";
-import { attachDefaultEditorFormats } from "../../../commen/functions/quillDefaults";
 import { useDispatch } from "react-redux";
 import CustomUpload from "../../../components/elements/upload/Upload";
 import {
@@ -50,23 +49,7 @@ const ModalAddNote = ({ ModalTitle }) => {
   const [isCreateNote, setIsCreateNote] = useState(false);
   const [fileSize, setFileSize] = useState(0);
   const [fileForSend, setFileForSend] = useState([]);
-  const [currentFont, setCurrentFont] = useState("impact");
 
-  // Word-like default: text typed into an empty editor gets the font and size the
-  // toolbar shows as selected (see quillDefaults.js). Attached from a callback ref
-  // because the editor is created inside the Modal, a render after this component
-  // mounts, so a mount-time effect would find editorRef still empty.
-  const detachDefaultFormats = useRef(null);
-  const setEditorRef = useCallback((instance) => {
-    detachDefaultFormats.current?.();
-    detachDefaultFormats.current = null;
-    editorRef.current = instance;
-    if (instance) {
-      detachDefaultFormats.current = attachDefaultEditorFormats(
-        instance.getEditor(),
-      );
-    }
-  }, []);
 
   //Upload File States
   const [tasksAttachments, setTasksAttachments] = useState({
@@ -75,20 +58,6 @@ const ModalAddNote = ({ ModalTitle }) => {
   const [show, SnackBar] = useSnackbar();
 
 
-  const Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-
-  const FontAttributor = Quill.import("formats/font");
-
-  FontAttributor.whitelist = [
-    "impact",
-    "courier",
-    "comic",
-    "Montserrat",
-  ];
-
-  Quill.register(FontAttributor, true);
 
   const [isStarrted, setIsStarrted] = useState(false);
   // for add notes textfields states
@@ -252,43 +221,6 @@ const ModalAddNote = ({ ModalTitle }) => {
   };
 
 
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [
-          {
-            font: [
-              "impact",
-              "courier",
-              "comic",
-              "Montserrat",
-            ],
-          },
-        ],
-        [{ size: ["14px", "16px", "18px"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-    },
-    clipboard: {
-      matchVisual: true,
-    },
-  };
-
-  const formats = [
-    "header",
-    "font",
-    "size",
-    "bold",
-    "italic",
-    "underline",
-    "blockquote",
-    "color",
-    "list",
-    "bullet",
-  ];
 
 
   const handleClick = async () => {
@@ -382,9 +314,7 @@ const ModalAddNote = ({ ModalTitle }) => {
   const enterKeyHandler = (event) => {
     if (event.key === "Tab" && !event.shiftKey) {
       event.preventDefault();
-      const quill = editorRef.current.getEditor();
-      quill.root.setAttribute("autofocus", "");
-      quill.focus();
+      editorRef.current?.focus();
     }
   };
 
@@ -502,29 +432,14 @@ const ModalAddNote = ({ ModalTitle }) => {
                     xs={12}
                     className={styles["Arabic_font_Applied"]}
                   >
-                    <ReactQuill
-                      ref={setEditorRef}
-                      theme="snow"
-                      value={addNoteFields.Description.value}
+                    <RichTextEditor
+                      key={currentLanguage}
+                      ref={editorRef}
+                      value={addNoteFields.Description.value || ""}
                       placeholder={t("Note-details")}
-                      onChange={onTextChange}
-                      modules={modules}
-                      formats={formats}
-                      onChangeSelection={(range) => {
-                        if (range && range.length === 0) {
-                          // the `editor` argument react-quill passes here has no
-                          // getFormat (calling it threw a TypeError inside Quill's
-                          // selection handling on every cursor move); use Quill's own
-                          const format = editorRef.current
-                            ?.getEditor()
-                            .getFormat(range);
-                          setCurrentFont(format?.font || "impact");
-                        }
-                      }}
+                      onChange={(html) => onTextChange(html, { ops: [] }, "user")}
                       className={styles["quill-height-addNote"]}
-                      style={{
-                        direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                      }}
+                      direction={currentLanguage === "ar" ? "rtl" : "ltr"}
                     />
 
                     <Row className="mt-2">

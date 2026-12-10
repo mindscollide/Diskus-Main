@@ -223,12 +223,17 @@ const WebNotfication = ({
 
   // Fetches the meeting's current status, records it for the destination
   // list page to pick up (proposedAction), and routes to the module that
-  // owns this meeting's standardMeetingType (2=Board, 3=Committee,
-  // 4=Group; 1=Quick Meeting needs no redirect).
+  // owns this meeting's standardMeetingType (1=Quick Meeting and 2=Board both
+  // open on the Meeting page, 3=Committee, 4=Group). Whether it is a quick meeting
+  // is passed on as isQuickMeeting, which picks the quick-meeting view there.
+  // `pollID` (optional): a poll notification must open that very poll once the
+  // meeting's Polls tab is up, not just the polls listing. It is handed over via
+  // localStorage ("NotificationClickPollID"), which the Polls tab reads on mount.
   const routeMeetingTypeNotification = async (
     PayLoadData,
     proposedAction,
     message,
+    pollID = null,
   ) => {
     let Data = { MeetingID: Number(PayLoadData.MeetingID) };
     let responseData = await dispatch(
@@ -236,15 +241,27 @@ const WebNotfication = ({
     );
 
     if (responseData.responseCode === 200 && responseData?.responseResult) {
+      if (pollID) {
+        localStorage.setItem("NotificationClickPollID", pollID);
+      }
+      const { standardMeetingType } = responseData.responseResult;
+      // The notification payload does not always say whether this is a quick
+      // meeting (the flag then arrives undefined and the advance-meeting view opened
+      // instead). Fall back to what the meeting itself reports: its own flag, or the
+      // quick-meeting type (1).
+      const isQuickMeeting =
+        !!(PayLoadData?.IsQuickMeeting ?? PayLoadData?.isQuickMeeting) ||
+        !!responseData.responseResult?.isQuickMeeting ||
+        Number(standardMeetingType) === 1;
       dispatch(
         proposedAction({
           ...responseData,
           meetingID: PayLoadData.MeetingID,
-          isQuickMeeting: PayLoadData?.isQuickMeeting,
+          isQuickMeeting,
         }),
       );
-      const { standardMeetingType } = responseData.responseResult;
       const routeByMeetingType = {
+        1: "/Diskus/Meeting",
         2: "/Diskus/Meeting",
         3: "/Diskus/Committee",
         4: "/Diskus/Groups",
@@ -265,7 +282,7 @@ const WebNotfication = ({
             response: {
               ...responseData.responseResult,
               MeetingID: PayLoadData.MeetingID,
-              isQuickMeeting: PayLoadData?.isQuickMeeting,
+              isQuickMeeting,
               // Committee.js/Groups.js need to know WHICH committee/group
               // this meeting belongs to (GetMeetingStatusData's own result
               // doesn't carry that — only the meeting itself). Forward it
@@ -452,6 +469,7 @@ const WebNotfication = ({
             PayLoadData,
             ViewMeetingDetails,
             NotificationData.notificationActionName,
+            PayLoadData.PollID,
           );
         } else if (NotificationData.notificationActionID === 13) {
           // this for Particiapnt who needs to submit a proposal date

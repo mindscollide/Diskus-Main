@@ -10,6 +10,7 @@ import { Col, Row } from "react-bootstrap";
 import { Radio } from "antd";
 import {
   CasteVoteForAgenda,
+  meetingAgendaEndedMQTT,
   meetingAgendaStartedMQTT,
 } from "../../../../../../../store/actions/MeetingAgenda_action";
 import { useMeetingContext } from "../../../../../../../context/MeetingContext";
@@ -73,6 +74,36 @@ const CastVoteAgendaModal = ({ AgendaVotingModalStartedData }) => {
       setCurrentAgendaDetails([]);
     }
   }, [GetCurrentAgendaDetails]);
+
+  // Voting for this agenda ended (AGENDA_VOTING_ENDED MQTT): close the vote
+  // modal. The "started" payload can already be cleared by the time this
+  // arrives, so the agenda is also matched through the current agenda details
+  // (a started payload carries agendaID, a main-agenda row carries id).
+  const agendaVotingEndedData = useSelector(
+    (state) => state.MeetingAgendaReducer.MeetingAgendaEndedData,
+  );
+  useEffect(() => {
+    if (!agendaVotingEndedData || !castVoteAgendaPage) return;
+
+    const endedAgendaID = String(agendaVotingEndedData.agendaID ?? "");
+    const endedMeetingID = Number(agendaVotingEndedData.meetingID);
+    const candidateAgendaIDs = [
+      AgendaVotingModalStartedData?.agendaID,
+      currentAgendaDetails?.agendaID,
+      currentAgendaDetails?.id,
+    ]
+      .filter((id) => id !== undefined && id !== null)
+      .map(String);
+    const sameMeeting =
+      !endedMeetingID ||
+      endedMeetingID === Number(localStorage.getItem("currentMeetingID"));
+
+    if (sameMeeting && candidateAgendaIDs.includes(endedAgendaID)) {
+      dispatch(showCastVoteAgendaModal(false));
+      dispatch(meetingAgendaEndedMQTT(null));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agendaVotingEndedData]);
 
   const handleRadioChange = (e) => {
     const selectedAnswerID = e.target.value;
