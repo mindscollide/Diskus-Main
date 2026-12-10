@@ -26,7 +26,6 @@ import {
   createConvert,
   resolutionResultTable,
 } from "../../../../../commen/functions/date_formater";
-import CancelButtonModal from "./CancelButtonModal/CancelButtonModal";
 import { areAllValuesNotEmpty } from "../../../../../commen/functions/CompareArrayObjectValues";
 import {
   getAgendaAndVotingInfo_success,
@@ -1970,7 +1969,6 @@ const MeetingDetails = () => {
         </Col>
       </Row>
 
-      <CancelButtonModal setRows={setRows} />
       {SnackBar}
     </section>
   );

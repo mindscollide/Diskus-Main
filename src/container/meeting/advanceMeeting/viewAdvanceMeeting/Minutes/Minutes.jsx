@@ -434,7 +434,8 @@ const Minutes = () => {
     let newFolder = [];
     let newfile = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -445,10 +446,7 @@ const Minutes = () => {
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
 
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, newfile, folderID, newFolder),
@@ -616,7 +614,8 @@ const Minutes = () => {
     let fileObj = [];
 
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -626,10 +625,7 @@ const Minutes = () => {
             fileObj,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, fileObj, folderID, newfile),
       );

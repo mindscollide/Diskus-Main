@@ -430,7 +430,8 @@ const AgendaWise = ({
   const documentUploadingFunc = async (minuteID) => {
     let newFolder = [];
     let newfile = [];
-    const uploadPromises = fileForSend.map(async (newData) => {
+    // Upload one by one: sending all requests together made some of them fail intermittently.
+    for (const newData of fileForSend) {
       await dispatch(
         uploadDocumentsMeetingAgendaWiseMinutesApi(
           navigate,
@@ -441,10 +442,7 @@ const AgendaWise = ({
           newfile,
         ),
       );
-    });
-
-    // Wait for all promises to resolve
-    await Promise.all(uploadPromises);
+    }
     await dispatch(
       saveFilesMeetingagendaWiseMinutesApi(
         navigate,
@@ -570,7 +568,7 @@ const AgendaWise = ({
       if (
         RetriveAgendaWiseDocuments !== null &&
         RetriveAgendaWiseDocuments !== undefined &&
-        RetriveAgendaWiseDocuments.data.length > 0
+        RetriveAgendaWiseDocuments.data?.length > 0
       ) {
         let files = [];
         let prevData = [];
@@ -608,7 +606,8 @@ const AgendaWise = ({
     let newfile = [...previousFileIDs];
     let fileObj = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingAgendaWiseMinutesApi(
             navigate,
@@ -618,9 +617,7 @@ const AgendaWise = ({
             fileObj,
           ),
         );
-      });
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingagendaWiseMinutesApi(
           navigate,
@@ -654,6 +651,24 @@ const AgendaWise = ({
         UpdateFileList: newfile.map((data, index) => {
           return { PK_FileID: Number(data.pK_FileID) };
         }),
+      };
+
+      dispatch(
+        SaveAgendaWiseDocumentsApiFunc(
+          navigate,
+          t,
+          docsData,
+          "saveAgendaDocuments",
+          {},
+        ),
+      );
+    } else {
+      // Every attached file was removed (and none added): save the empty list so the
+      // removed files are detached from the minute too.
+      let docsData = {
+        FK_MeetingAgendaMinutesID: Number(updateData.MinutesID),
+        FK_MDID: meetingID,
+        UpdateFileList: [],
       };
 
       dispatch(
@@ -873,11 +888,11 @@ const AgendaWise = ({
                 </Col>
               </Row>
             </Col>
-            <Col lg={6} md={6} sm={6} className="mt-2">
+            <Col lg={6} md={6} sm={6} >
               <section className={styles["viewAgendaWiseAttachments"]}>
                 {fileAttachments.length > 0 ? (
                   <>
-                    <Row >
+                    <Row className="mb-2" >
                       {fileAttachments.length > 0
                         ? fileAttachments.map((data, index) => {
                           return (
@@ -902,7 +917,7 @@ const AgendaWise = ({
                 ) : null}
               </section>
 
-              <Row >
+              <Row  >
                 <Col lg={12} md={12} sm={12}>
                   <Dragger
                     fileList={[]}

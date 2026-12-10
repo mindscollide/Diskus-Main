@@ -321,7 +321,7 @@ const Minutes = () => {
       if (
         generalMinutesDocument !== undefined &&
         generalMinutesDocument !== null &&
-        generalMinutesDocument.data.length > 0
+        generalMinutesDocument.data?.length > 0
       ) {
         let files = [];
         let prevData = [];
@@ -401,7 +401,8 @@ const Minutes = () => {
     let newFolder = [];
     let newfile = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -412,10 +413,7 @@ const Minutes = () => {
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
 
       await dispatch(
         saveFilesMeetingMinutesApi(
@@ -538,7 +536,8 @@ const Minutes = () => {
     let newfile = [...previousFileIDs];
     let fileObj = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -548,10 +547,7 @@ const Minutes = () => {
             fileObj,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, fileObj, mapFolderId, newfile),
       );
@@ -570,6 +566,15 @@ const Minutes = () => {
         UpdateFileList: newfile.map((data, index) => {
           return { PK_FileID: Number(data.pK_FileID) };
         }),
+      };
+      await dispatch(SaveMinutesDocumentsApiFunc(navigate, docsData, t));
+    } else {
+      // Every attached file was removed (and none added): the empty list still has
+      // to be saved, otherwise the removed files stay attached to the minute.
+      let docsData = {
+        FK_MeetingGeneralMinutesID: updateData.minuteID,
+        FK_MDID: meetingID,
+        UpdateFileList: [],
       };
       await dispatch(SaveMinutesDocumentsApiFunc(navigate, docsData, t));
     }
@@ -627,23 +632,8 @@ const Minutes = () => {
         setUseCase(3);
       } else {
         setFileAttachments([]);
-        // setSceduleMeeting(false);
-        dispatch(showUnsaveMinutesFileUpload(false));
-        let searchData = {
-          Date: "",
-          Title: "",
-          HostName: "",
-          UserID: Number(userID),
-          PageNumber:
-            meetingPageCurrent !== null ? Number(meetingPageCurrent) : 1,
-          Length: meetingpageRow !== null ? Number(meetingpageRow) : 30,
-          PublishedMeetings:
-            currentView && Number(currentView) === 1 ? true : false,
-          ProposedMeetings:
-            currentView && Number(currentView) === 2 ? true : false,
-        };
-
-        dispatch(listOfMeetingsApi(navigate, t, searchData));
+        // Same as the General tab: ask for confirmation, then leave to the listing.
+        setGoBackCancelModal(true);
       }
     } else if (general) {
       if (

@@ -377,7 +377,8 @@ const AgendaWise = ({
     let newFolder = [];
     let newfile = [];
     if (fileForSend.length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingAgendaWiseMinutesApi(
             navigate,
@@ -388,10 +389,7 @@ const AgendaWise = ({
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingagendaWiseMinutesApi(
           navigate,
@@ -659,7 +657,8 @@ const AgendaWise = ({
     let newfile = [...previousFileIDs];
     let fileObj = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingAgendaWiseMinutesApi(
             navigate,
@@ -669,9 +668,7 @@ const AgendaWise = ({
             fileObj,
           ),
         );
-      });
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingagendaWiseMinutesApi(
           navigate,
