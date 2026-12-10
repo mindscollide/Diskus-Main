@@ -1173,6 +1173,7 @@ const AgendaWise = ({
           </Row>
         </>
       ) : null}
+      <div className={styles["agenda-wise-minutes-list"]}>
       {minutesData.map((data, index) => {
         const isOpen = openIndices.includes(index);
         let attachmentResult = hasAttachments(data);
@@ -2187,6 +2188,7 @@ const AgendaWise = ({
           </Row>
         );
       })}
+      </div>
 
       {deleteMinuteAgenda ? (
         <DeleteCommentAgenda

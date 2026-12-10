@@ -1044,7 +1044,7 @@ const Minutes = () => {
                                       (filesname, index) => {
                                         return (
                                           <>
-                                            <Col lg={3} md={3} sm={12}>
+                                            <Col lg={2} md={2} sm={2}>
                                               <AttachmentViewer
                                                 name={filesname.displayFileName}
                                                 data={filesname}

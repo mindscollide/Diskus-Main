@@ -2462,7 +2462,7 @@ const Minutes = () => {
             md={12}
             sm={12}
             className='d-flex justify-content-end gap-2'>
-            {editorRole.isPrimaryOrganizer === true ? (
+            {editorRole?.isPrimaryOrganizer === true ? (
               <Button
                 text={t("Invite-to-collaborate")}
                 className={styles["Invite_Button"]}
