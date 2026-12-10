@@ -284,3 +284,8 @@ body[dir="rtl"] .talk_subIcon.with-hover {
   color: #5a5a5a !important;
   margin-left: 2px !important;
 }
+
+/* Arabic (RTL): mirror the camera so the lens faces left */
+body[dir="rtl"] .talk-video-camera-icon {
+  transform: scaleX(-1);
+}
