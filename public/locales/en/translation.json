@@ -2488,6 +2488,7 @@
   "Please-select-a-date": "Please select a date",
   "Call-initiated-successfully": "Call initiated successfully",
   "Presenter-view-started": "Presenter view started",
+  "Presentation-started-by": "Presentation is started by [Presenter Name]",
   "Removed-by-presenter": "You were removed by the presenter",
   "VIDEO_RECORDING_ONETO_ONE_RECEIVED": "Video Recording of Call with [Participant Name] is available now",
   "VIDEO_RECORDING_GROUP_RECEIVED": "Video Recording of Group Call with [Participant Name] and others is available now",

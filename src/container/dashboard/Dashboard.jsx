@@ -695,7 +695,16 @@ const Dashboard = () => {
             await dispatch(raiseUnRaisedHandMainApi(navigate, t, data));
           }
         }
-        show(t("Presenter-view-started"), "success");
+        // Toast only for others (not the presenter); name from payload, old text as fallback
+        if (Number(payload?.presenterID) !== Number(localStorage.getItem("userID"))) {
+          const presenterName = payload?.presenterName;
+          show(
+            presenterName
+              ? changeMQTTJSONOne(t("Presentation-started-by"), "[Presenter Name]", presenterName)
+              : t("Presenter-view-started"),
+            "success",
+          );
+        }
         console.log("mqtt mqmqmqmqmqmq", currentCallType);
         if (alreadyInMeetingVideoStartPresenterCheck) {
           console.log("mqtt mqmqmqmqmqmq");
