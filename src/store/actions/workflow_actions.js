@@ -2540,7 +2540,7 @@ const validateEncryptedStringSignatureDataApi = (Data, navigate, t, value) => {
                 localStorage.removeItem("docSignAction");
               } else if (value === 2) {
                 window.open(
-                  `/Diskus/viewSignDocument?documentID=${encodeURIComponent(
+                  `/Diskus/viewDocument?documentID=${encodeURIComponent(
                     JSON.stringify(response.data.responseResult.data.fileId),
                   )}`,
                   "_blank",
@@ -2549,7 +2549,7 @@ const validateEncryptedStringSignatureDataApi = (Data, navigate, t, value) => {
                 localStorage.removeItem("docSignedAction");
               } else {
                 window.open(
-                  `/Diskus/viewSignDocument?documentID=${encodeURIComponent(
+                  `/Diskus/viewDocument?documentID=${encodeURIComponent(
                     JSON.stringify(response.data.responseResult.data.fileId),
                   )}`,
                   "_blank",
