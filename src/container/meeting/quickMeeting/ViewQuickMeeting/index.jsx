@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
+import { isVideoIconStateStuck } from "@/commen/functions/videoIconState";
 import { createPortal } from "react-dom";
 import "./ModalView.css";
 import {
@@ -1396,13 +1397,19 @@ const ModalView = ({ ModalTitle }) => {
       if (!getMeetingVideoHost) {
         dispatch(participantVideoButtonState(true));
         // Jab ParticipantEnableVideoState False hoga tab maxParticipantVideoPanel open hoga
-        if (!participantEnableVideoState) {
+        if (
+          !participantEnableVideoState ||
+          isVideoIconStateStuck(participantEnableVideoState)
+        ) {
           dispatch(maxParticipantVideoCallPanel(true));
         }
       } else {
         localStorage.setItem("isMeetingVideoHostCheck", true);
         dispatch(videoIconOrButtonState(true));
-        if (!enableDisableVideoState) {
+        if (
+          !enableDisableVideoState ||
+          isVideoIconStateStuck(enableDisableVideoState)
+        ) {
           let data = {
             MeetingId: Number(createMeeting.MeetingID),
             VideoCallURL: String(currentMeetingVideoURL),

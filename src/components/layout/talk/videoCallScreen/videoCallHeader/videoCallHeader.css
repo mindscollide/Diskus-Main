@@ -494,6 +494,16 @@ body[dir="rtl"] .video_maximize_icon img {
   /* margin-right: 10px; */
 }
 
+/* Same box as .inactive-state, but the recording dot shown to participants is read-only: no pointer cursor */
+.recording-indicator-state {
+  height: 40px;
+  width: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: default;
+}
+
 .active-state-end {
   background: #f16b6b;
   height: 40px;

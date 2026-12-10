@@ -1,6 +1,6 @@
 import TalkChat2 from "../../components/layout/talk/talk-chat/talkChatBox/chat";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import {
   clearPresentationRoom,
   savePresentationRoom,
@@ -97,6 +97,7 @@ import {
   participantAcceptandReject,
   notifyParticipantsWhenHostIsTransferred,
   setMeetingVideoHostByGuid,
+  setPresentationPresenter,
   participantPopup,
 } from "../../store/actions/VideoFeature_actions";
 import {
@@ -499,6 +500,11 @@ const Dashboard = () => {
     getJoinMeetingParticipantorHostrequest,
   );
 
+  // Live Redux state: the presenter-view refs below are only updated after a render, so a handler running right after a dispatch reads stale values from them
+  const reduxStore = useStore();
+  // MEETING_PRESENTATION_STOPPED already handled, by "meetingID|dateTime" -> time: a duplicate delivery must not run the stop cleanup twice
+  const handledPresentationStopsRef = useRef(new Map());
+
   // Update ref whenever presenterViewJoinFlag changes
   useEffect(() => {
     presenterViewJoinFlagRef.current = presenterViewJoinFlag;
@@ -664,6 +670,13 @@ const Dashboard = () => {
         if (payload?.roomID) {
           localStorage.setItem("presentationRoomID", String(payload.roomID));
         }
+        // Remember who is presenting: the presentation list marks them "(Host)"
+        dispatch(
+          setPresentationPresenter({
+            guid: payload?.presenterGuid,
+            userID: payload?.presenterID,
+          }),
+        );
         if (maxParticipantVideoRemovedFlag) {
           // remove Screen Should be closed when presentation is started
           await dispatch(maxParticipantVideoRemoved(false));
@@ -682,7 +695,16 @@ const Dashboard = () => {
             await dispatch(raiseUnRaisedHandMainApi(navigate, t, data));
           }
         }
-        show(t("Presenter-view-started"), "success");
+        // Toast only for others (not the presenter); name from payload, old text as fallback
+        if (Number(payload?.presenterID) !== Number(localStorage.getItem("userID"))) {
+          const presenterName = payload?.presenterName;
+          show(
+            presenterName
+              ? changeMQTTJSONOne(t("Presentation-started-by"), "[Presenter Name]", presenterName)
+              : t("Presenter-view-started"),
+            "success",
+          );
+        }
         console.log("mqtt mqmqmqmqmqmq", currentCallType);
         if (alreadyInMeetingVideoStartPresenterCheck) {
           console.log("mqtt mqmqmqmqmqmq");
@@ -891,10 +913,16 @@ const Dashboard = () => {
 
           console.log("mqtt mqmqmqmqmqmq", payload);
         } else if (StopPresenterViewAwait == null) {
-          console.log("mqtt mqmqmqmqmqmq", presenterViewJoinFlagRef.current);
-          if (presenterViewFlagRef.current) {
+          // Read the flags from the store, not the refs: a ref still says "in presenter view" until the next render
+          const liveVideoState = reduxStore.getState().videoFeatureReducer;
+          const inPresenterView = Boolean(liveVideoState?.presenterViewFlag);
+          const joinedPresenterView = Boolean(
+            liveVideoState?.presenterViewJoinFlag,
+          );
+          console.log("mqtt mqmqmqmqmqmq", joinedPresenterView);
+          if (inPresenterView) {
             console.log("mqtt mqmqmqmqmqmq", alreadyInMeetingVideo);
-            if (alreadyInMeetingVideo && presenterViewJoinFlagRef.current) {
+            if (alreadyInMeetingVideo && joinedPresenterView) {
               console.log("mqtt mqmqmqmqmqmq");
               sessionStorage.removeItem("alreadyInMeetingVideo");
               dispatch(setAudioControlHost(false));
@@ -968,8 +996,12 @@ const Dashboard = () => {
         }
 
         if (alreadyInMeetingVideo) {
+          // Set when this user's host role changes below (those paths load their own list)
+          let hostRoleChanged = false;
           if (isMeetingVideoHostCheck) {
-            if (payload.hostID !== userIDCurrent) {
+            // Without a hostID in the payload nobody can be demoted: that left the meeting with no host
+            if (payload.hostID && Number(payload.hostID) !== userIDCurrent) {
+              hostRoleChanged = true;
               // remove me from host
               const meetingHost = {
                 isHost: false,
@@ -1001,7 +1033,8 @@ const Dashboard = () => {
               await dispatch(transferMeetingHostSuccess(true));
             }
           } else {
-            if (payload.hostID === userIDCurrent) {
+            if (Number(payload.hostID) === userIDCurrent) {
+              hostRoleChanged = true;
               const meetingHost = {
                 isHost: true,
                 isHostId: userIDCurrent,
@@ -1025,6 +1058,26 @@ const Dashboard = () => {
               };
               dispatch(participantListWaitingListMainApi(Data, navigate, t));
               // make me host
+            }
+          }
+          // Everyone back in meeting video reloads the roster so the actual host shows
+          if (!hostRoleChanged) {
+            const isHostNow = JSON.parse(
+              localStorage.getItem("isMeetingVideoHostCheck"),
+            );
+            const rosterRoomID = isHostNow
+              ? localStorage.getItem("newRoomId")
+              : localStorage.getItem("participantRoomId");
+            if (
+              rosterRoomID &&
+              !["null", "undefined", "0"].includes(String(rosterRoomID))
+            ) {
+              const rosterData = { RoomID: String(rosterRoomID) };
+              dispatch(
+                isHostNow
+                  ? participantListWaitingListMainApi(rosterData, navigate, t)
+                  : getVideoCallParticipantsMainApi(rosterData, navigate, t),
+              );
             }
           }
           dispatch(participanMuteUnMuteMeeting(false, true, true, true, 1));
@@ -2316,29 +2369,54 @@ const Dashboard = () => {
               data.payload.message.toLowerCase() ===
               "MEETING_PRESENTATION_STOPPED".toLowerCase()
             ) {
-              // CR(0012249): clear the same unconditional signal set above.
-              dispatch(activePresentationMeetingID(null));
-              // Presentation is over: nobody is waiting for it any more
-              if (getWaitingRoomState("presentation")) clearWaitingRoomState();
-              // stopPresenterView does the real cleanup for anyone who was
-              // ALREADY in presenter view (resets raised hands, presenter
-              // participants list, audio/video controls, etc.) — this call
-              // was mistakenly dropped in an earlier pass of this CR; kept
-              // as-is here. presentationStoppedMqtt is the CR(0012249)
-              // addition alongside it, purely for whoever was still in the
-              // presentation WAITING ROOM (not yet admitted) — the toast
-              // below is for that group.
-              stopPresenterView(data.payload);
-              dispatch(presentationStoppedMqtt(data.payload));
-              // This presentation's room is no longer joinable.
-              localStorage.removeItem("presentationRoomID");
-              clearPresentationRoom(data.payload?.meetingID);
-              setNotification({
-                ...notification,
-                notificationShow: true,
-                message: t("Presentation-stopped-by-Presenter"),
-              });
-              setNotificationID(id);
+              // The same stop can be delivered twice (even in one websocket frame, before the first run reaches its first await).
+              // A second run found alreadyInMeetingVideo already removed and took the "not in meeting video" branch:
+              // it closed the meeting-video panel the first run had just opened, dropped the video ids and left the camera icon grey.
+              const stopMeetingID = String(data.payload?.meetingID);
+              const stopKey = `${stopMeetingID}|${data.dateTime || ""}`;
+              const stopNow = Date.now();
+              const handledStops = handledPresentationStopsRef.current;
+              for (const [key, at] of handledStops) {
+                if (stopNow - at > 60000) handledStops.delete(key);
+              }
+              // Same message (same meeting + time), or any stop of this meeting a moment ago
+              const isDuplicateStop =
+                handledStops.has(stopKey) ||
+                [...handledStops].some(
+                  ([key, at]) =>
+                    key.startsWith(`${stopMeetingID}|`) && stopNow - at < 5000,
+                );
+              if (isDuplicateStop) {
+                console.warn(
+                  "MEETING_PRESENTATION_STOPPED duplicate ignored",
+                  stopKey,
+                );
+              } else {
+                handledStops.set(stopKey, stopNow);
+                // CR(0012249): clear the same unconditional signal set above.
+                dispatch(activePresentationMeetingID(null));
+                // Presentation is over: nobody is waiting for it any more
+                if (getWaitingRoomState("presentation")) clearWaitingRoomState();
+                // stopPresenterView does the real cleanup for anyone who was
+                // ALREADY in presenter view (resets raised hands, presenter
+                // participants list, audio/video controls, etc.) — this call
+                // was mistakenly dropped in an earlier pass of this CR; kept
+                // as-is here. presentationStoppedMqtt is the CR(0012249)
+                // addition alongside it, purely for whoever was still in the
+                // presentation WAITING ROOM (not yet admitted) — the toast
+                // below is for that group.
+                stopPresenterView(data.payload);
+                dispatch(presentationStoppedMqtt(data.payload));
+                // This presentation's room is no longer joinable.
+                localStorage.removeItem("presentationRoomID");
+                clearPresentationRoom(data.payload?.meetingID);
+                setNotification({
+                  ...notification,
+                  notificationShow: true,
+                  message: t("Presentation-stopped-by-Presenter"),
+                });
+                setNotificationID(id);
+              }
             } else if (
               data.payload.message.toLowerCase() ===
               "PRESENTATION_PARTICIPANT_JOIN_REQUEST".toLowerCase() ||

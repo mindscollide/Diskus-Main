@@ -895,8 +895,12 @@ const VideoCallNormalHeader = ({
         setLeavePresenterViewToJoinOneToOne(false);
         console.log("stopPresenterViewMainApi");
 
-        // Stop a running presentation recording first.
-        if (isZoomEnabled && (pauseRecordingState || resumeRecordingState)) {
+        // Stop a running presentation recording first; a presenter who came from meeting video shares that session, so its recording must keep running
+        if (
+          isZoomEnabled &&
+          !alreadyInMeetingVideo &&
+          (pauseRecordingState || resumeRecordingState)
+        ) {
           await onStopRecording();
         }
 
@@ -2108,7 +2112,8 @@ const VideoCallNormalHeader = ({
                 ? "grayScaleImage"
                 : showRecordingControls
                   ? "cursor-pointer meeting-Recording-State"
-                  : "inactive-state"
+                  : // Read-only dot (or nothing): not clickable, so no pointer cursor
+                    "recording-indicator-state"
             }>
             {isZoomEnabled && (
               <>

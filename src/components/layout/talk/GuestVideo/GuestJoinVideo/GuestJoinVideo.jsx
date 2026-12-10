@@ -56,19 +56,15 @@ const GuestJoinVideo = ({
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const guestVideoNavigationData = useSelector(
-    (state) => state.GuestVideoReducer.guestVideoNavigationData
-  );
-
   // to get Validate room ID
   const getValidateStringData = useSelector(
-    (state) => state.GuestVideoReducer.validateStringData
+    (state) => state.GuestVideoReducer.validateStringData,
   );
   const setStreamTypeForNavigate = useSelector(
-    (state) => state.GuestVideoReducer.setStreamTypeForNavigate
+    (state) => state.GuestVideoReducer.setStreamTypeForNavigate,
   );
   const setStreamStop = useSelector(
-    (state) => state.GuestVideoReducer.setStreamStop
+    (state) => state.GuestVideoReducer.setStreamStop,
   );
   console.log(getValidateStringData, "getValidateRoomIdgetValidateRoomId");
 
@@ -108,16 +104,12 @@ const GuestJoinVideo = ({
   const [errorMessage, setErrorMessage] = useState(false);
 
   const [validateRoomId, setValidateRoomId] = useState("");
-  const [validateHostEmail, setValidateHostEmail] = useState("");
   const [joinButton, setJoinButton] = useState(false);
   // True when Join Now was pressed on the "Presentation is started" view (not on a rejoin)
   const [joinedAsPresentation, setJoinedAsPresentation] = useState(false);
   console.log(joinButton, "joinButtonjoinButton");
 
-  console.log(
-    { validateRoomId, validateHostEmail },
-    "validateRoomIdvalidateRoomId"
-  );
+  console.log({ validateRoomId }, "validateRoomIdvalidateRoomId");
 
   const getRejoin = sessionStorage.getItem("isRejoining") === "true";
 
@@ -125,8 +117,12 @@ const GuestJoinVideo = ({
   let isZoomEnabled =
     String(sessionStorage.getItem("isZoomEnabled")).toLowerCase() === "true";
 
+  // Once JoinGuestVideo was sent the mic and camera are fixed: the icons are disabled until the guest is back in the lobby
+  const mediaLocked = getReady || isWaiting;
+
   // for set Video Web Cam on CLick
   const toggleAudio = (enable, check) => {
+    if (mediaLocked) return;
     // Presentation guests cannot turn the mic on from the lobby
     if (isPresentationGuest) return;
     console.log(enable, "updatedUrlupdatedUrlupdatedUrl");
@@ -162,6 +158,7 @@ const GuestJoinVideo = ({
 
   // Toggle Video (Webcam)
   const toggleVideo = (enable) => {
+    if (mediaLocked) return;
     // Presentation guests cannot turn the camera on from the lobby
     if (isPresentationGuest) return;
     console.log(enable, "updatedUrlupdatedUrlupdatedUrl");
@@ -233,7 +230,10 @@ const GuestJoinVideo = ({
       dispatch(setVideoCameraGuest(false));
       return true;
     } catch (error) {
-      console.error("src/components/layout/talk/GuestVideo/GuestJoinVideo:", error);
+      console.error(
+        "src/components/layout/talk/GuestVideo/GuestJoinVideo:",
+        error,
+      );
       return false;
     }
   };
@@ -247,10 +247,8 @@ const GuestJoinVideo = ({
   useEffect(() => {
     if (getValidateStringData) {
       setValidateRoomId(getValidateStringData.roomID || "");
-      setValidateHostEmail(getValidateStringData.hostEmail || "");
     } else {
       setValidateRoomId("");
-      setValidateHostEmail("");
     }
   }, [getValidateStringData]);
 
@@ -269,7 +267,8 @@ const GuestJoinVideo = ({
       sessionStorage.setItem("guestName", name);
       sessionStorage.removeItem("isRejoining");
 
-      // The "Presentation is started" view sends the presentation request; a rejoin does too if the guest had been inside the presentation, otherwise it keeps JoinGuestVideo
+      // The "Presentation is started" view sends the presentation request; a rejoin does too if the guest had been inside the presentation,
+      //  otherwise it keeps JoinGuestVideo
       const isPresentationJoin =
         isPresentationGuest && (!rejoinState || leftPresentation);
       setJoinedAsPresentation(isPresentationJoin);
@@ -279,7 +278,6 @@ const GuestJoinVideo = ({
         GuestName: name,
         IsMuted: isPresentationJoin || !isMicEnabled,
         HideVideo: isPresentationJoin || !isWebCamEnabled,
-        ...(isPresentationJoin ? {} : { HostEmail: validateHostEmail }),
       };
       const backToLobby = () => {
         setIsWaiting(false);
@@ -293,12 +291,11 @@ const GuestJoinVideo = ({
       const sendPresentationJoin = () => {
         sessionStorage.setItem("guestInPresentation", true);
         setJoinedAsPresentation(true);
-        const { HostEmail, ...presentationData } = data;
         dispatch(
           joinGuestVideoMainApi(
             navigate,
             t,
-            { ...presentationData, IsMuted: true, HideVideo: true },
+            { ...data, IsMuted: true, HideVideo: true },
             setJoinButton,
             true,
             onPresentationCheck,
@@ -329,7 +326,6 @@ const GuestJoinVideo = ({
               ...data,
               IsMuted: !mediaOk,
               HideVideo: !mediaOk,
-              HostEmail: validateHostEmail,
             },
             setJoinButton,
             false,
@@ -339,7 +335,10 @@ const GuestJoinVideo = ({
       };
 
       // Join answered _04 with isPresenterViewStarted: switch to the other join once, otherwise back to the lobby
-      const onPresentationCheck = (isPresenterViewStarted, isMeetingVideoStarted) => {
+      const onPresentationCheck = (
+        isPresenterViewStarted,
+        isMeetingVideoStarted,
+      ) => {
         if (switched) {
           backToLobby();
           return;
@@ -374,7 +373,8 @@ const GuestJoinVideo = ({
     }
   };
 
-  // Red leave icon on the presentation waiting room: leave the waiting list (GuestLeavePresentationWaitingRoom), then back to the presentation lobby
+  // Red leave icon on the presentation waiting room: leave the waiting list (GuestLeavePresentationWaitingRoom),
+  // then back to the presentation lobby
   const leavingWaitingRoomRef = useRef(false);
   const onLeaveWaitingRoom = () => {
     if (leavingWaitingRoomRef.current) return;
@@ -407,7 +407,8 @@ const GuestJoinVideo = ({
     );
   };
 
-  // A presentation started while this guest waited in the meeting video and the waiting room was left: switch the lobby to the presentation view
+  // A presentation started while this guest waited in the meeting video and the waiting room was left:
+  // switch the lobby to the presentation view
   useEffect(() => {
     if (!autoJoinPresentationSignal) return;
     // Presentation guests join with camera and mic off, so release the lobby preview
@@ -434,7 +435,7 @@ const GuestJoinVideo = ({
     const isRejoining = sessionStorage.getItem("isRejoining") === "true";
     console.log(
       { savedName, isRejoining },
-      "isRejoiningisRejoiningisRejoiningF"
+      "isRejoiningisRejoiningisRejoiningF",
     );
     if (isRejoining) {
       setJoinName(savedName || ""); // Populate name from storage
@@ -552,7 +553,10 @@ const GuestJoinVideo = ({
             <>
               <div className="guest-join-video-main">
                 {isWaiting && joinedAsPresentation ? (
-                  <Tooltip placement="bottomRight" title={t("Leave-presentation")}>
+                  <Tooltip
+                    placement="bottomRight"
+                    title={t("Leave-presentation")}
+                  >
                     <img
                       src={EndCall}
                       className="guest-waiting-leave-icon"
@@ -598,7 +602,12 @@ const GuestJoinVideo = ({
                                 position: "relative",
                               }}
                             >
-                              <video ref={videoRef} playsInline muted className="video-size" />
+                              <video
+                                ref={videoRef}
+                                playsInline
+                                muted
+                                className="video-size"
+                              />
                             </div>
                           </div>
 
@@ -610,7 +619,11 @@ const GuestJoinVideo = ({
                               >
                                 <img
                                   src={MicOn}
-                                  className="cursor-pointer"
+                                  className={
+                                    mediaLocked
+                                      ? "guest-lobby-media-disabled"
+                                      : "cursor-pointer"
+                                  }
                                   onClick={() => toggleAudio(false, 2)}
                                 />
                               </Tooltip>
@@ -621,7 +634,11 @@ const GuestJoinVideo = ({
                               >
                                 <img
                                   src={MicOff}
-                                  className="cursor-pointer"
+                                  className={
+                                    mediaLocked
+                                      ? "guest-lobby-media-disabled"
+                                      : "cursor-pointer"
+                                  }
                                   onClick={() => toggleAudio(true, 1)}
                                 />
                               </Tooltip>
@@ -633,7 +650,11 @@ const GuestJoinVideo = ({
                                 title={t("Disable-video")}
                               >
                                 <img
-                                  className="cursor-pointer"
+                                  className={
+                                    mediaLocked
+                                      ? "guest-lobby-media-disabled"
+                                      : "cursor-pointer"
+                                  }
                                   onClick={() => toggleVideo(false, 2)}
                                   src={VideoOn}
                                 />
@@ -644,7 +665,11 @@ const GuestJoinVideo = ({
                                 title={t("Enable-video")}
                               >
                                 <img
-                                  className="cursor-pointer"
+                                  className={
+                                    mediaLocked
+                                      ? "guest-lobby-media-disabled"
+                                      : "cursor-pointer"
+                                  }
                                   onClick={() => toggleVideo(true, 1)}
                                   src={VideoOff}
                                 />
@@ -674,7 +699,7 @@ const GuestJoinVideo = ({
                             </p>
                             <p className="organizer-allow-class">
                               {t(
-                                "The-organizer-will-allow-you-to-join-shortly"
+                                "The-organizer-will-allow-you-to-join-shortly",
                               )}
                             </p>
                           </div>
@@ -694,7 +719,7 @@ const GuestJoinVideo = ({
                             </p>
                             <p className="left-meeting-rejoin-text">
                               {t(
-                                "Want-to-rejoin?-click-here-to-return-to-the-session"
+                                "Want-to-rejoin?-click-here-to-return-to-the-session",
                               )}
                             </p>
                             <Button
@@ -729,50 +754,6 @@ const GuestJoinVideo = ({
                             />
                           </>
                         ) : null}
-
-                        {/* {!getReady ? (
-                          <>
-                            <p className="ready-to-join">
-                              {t("Ready-to-join")}
-                            </p>
-                            <Button
-                              text={t("Join-now")}
-                              className="Join-Now-Btn"
-                              onClick={onJoinNowButton}
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <div className="waiting-text-animation">
-                              <p className="waiting-room-class">
-                                {t("You-are-in-the-waiting-room")}
-                              </p>
-                              <p className="organizer-allow-class">
-                                {t(
-                                  "The-organizer-will-allow-you-to-join-shortly"
-                                )}
-                              </p>
-                            </div>
-                          </>
-                        )} */}
-
-                        {/* {
-                          <>
-                            <p className="left-meeting-text">
-                              {t("You've-left-the-meeting")}
-                            </p>
-                            <p className="left-meeting-rejoin-text">
-                              {t(
-                                "Want-to-rejoin?-click-here-to-return-to-the-session"
-                              )}
-                            </p>
-                            <Button
-                              text={t("Rejoin")}
-                              className="Join-Now-Btn"
-                              onClick={onJoinNowButton}
-                            />
-                          </>
-                        } */}
                       </div>
                     </Col>
                   </Row>

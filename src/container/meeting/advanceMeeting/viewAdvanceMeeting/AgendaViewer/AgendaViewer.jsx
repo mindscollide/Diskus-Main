@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { isVideoIconStateStuck } from "@/commen/functions/videoIconState";
 import styles from "./Agenda.module.css";
 import { useNavigate } from "react-router-dom";
 import { Col, Row, Container } from "react-bootstrap";
@@ -773,7 +774,10 @@ const AgendaViewer = () => {
     if (joinMeetingVideoParticipant) {
       dispatch(participantVideoButtonState(true));
       // Jab ParticipantEnableVideoState False hoga tab maxParticipantVideoPanel open hoga
-      if (!participantEnableVideoState) {
+      if (
+        !participantEnableVideoState ||
+        isVideoIconStateStuck(participantEnableVideoState)
+      ) {
         // if(isMeetingVideoHostCheck){
 
         // }else{
@@ -979,7 +983,10 @@ const onClickVideoIconOpenVideo = () => {
         console.log("onClickVideoIconOpenVideo");
         dispatch(participantVideoButtonState(true));
         // Jab ParticipantEnableVideoState False hoga tab maxParticipantVideoPanel open hoga
-        if (!participantEnableVideoState) {
+        if (
+          !participantEnableVideoState ||
+          isVideoIconStateStuck(participantEnableVideoState)
+        ) {
           console.log("onClickVideoIconOpenVideo");
           dispatch(maxParticipantVideoCallPanel(true));
         }
@@ -987,7 +994,10 @@ const onClickVideoIconOpenVideo = () => {
         console.log("onClickVideoIconOpenVideo");
         localStorage.setItem("isMeetingVideoHostCheck", true);
         dispatch(videoIconOrButtonState(true));
-        if (!enableDisableVideoState) {
+        if (
+          !enableDisableVideoState ||
+          isVideoIconStateStuck(enableDisableVideoState)
+        ) {
           console.log("onClickVideoIconOpenVideo");
           let data = {
             MeetingId: Number(advanceMeetingModalID),
@@ -1083,9 +1093,12 @@ const onClickVideoIconOpenVideo = () => {
   const onClickStopPresenter = async (value) => {
     console.log("onClickStopPresenter", value);
     try {
-      setStartRecordingState(false);
-      setPauseRecordingState(false);
-      setResumeRecordingState(false);
+      // Back in meeting video the recording state is still valid (same session), so only a presenter outside it resets
+      if (!JSON.parse(localStorage.getItem("isMeetingVideo"))) {
+        setStartRecordingState(false);
+        setPauseRecordingState(false);
+        setResumeRecordingState(false);
+      }
       dispatch(participantWaitingListBox(false));
       dispatch(toggleParticipantsVisibility(false));
       // Close any chat panel left open from the presentation. This is the

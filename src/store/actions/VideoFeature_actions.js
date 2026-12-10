@@ -2376,6 +2376,16 @@ const joinPresenterViewMainApi = (navigate, t, data) => {
                 JSON.stringify(isOriginalPresenterRejoining),
               );
 
+              // A joiner who missed the start MQTT (late join, refresh) learns the presenter here
+              if (response.data.responseResult.presenterID) {
+                dispatch(
+                  setPresentationPresenter({
+                    guid: response.data.responseResult.presenterGuid,
+                    userID: response.data.responseResult.presenterID,
+                  }),
+                );
+              }
+
               if (isMeetingVideo) {
                 sessionStorage.setItem("alreadyInMeetingVideo", true);
               } else {
@@ -3424,6 +3434,14 @@ const setMeetingVideoHostByGuid = (guid) => {
   };
 };
 
+// Who is presenting right now ({ guid, userID }); null once the presentation stops
+const setPresentationPresenter = (presenter) => {
+  return {
+    type: actions.SET_PRESENTATION_PRESENTER,
+    response: presenter,
+  };
+};
+
 const getVideoPresentationParticipantInit = () => {
   return {
     type: actions.GET_VIDEOCALL_PRESENTATION_PARTICIPANTS_INIT,
@@ -3713,6 +3731,7 @@ export {
   screenShareTriggeredGlobally,
   notifyParticipantsWhenHostIsTransferred,
   setMeetingVideoHostByGuid,
+  setPresentationPresenter,
   getVideoPresentationParticipantsMainApi,
   presentationParticipantJoinedMqtt,
   presentationParticipantLeftMqtt,
