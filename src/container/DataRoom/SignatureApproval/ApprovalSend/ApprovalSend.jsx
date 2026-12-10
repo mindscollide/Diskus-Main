@@ -398,7 +398,7 @@ const ApprovalSend = () => {
       );
     } else {
       window.open(
-        `/Diskus/viewSignDocument?documentID=${encodeURIComponent(reponseData)}`,
+        `/Diskus/viewDocument?documentID=${encodeURIComponent(reponseData)}`,
         "_blank",
         "noopener noreferrer",
       );
