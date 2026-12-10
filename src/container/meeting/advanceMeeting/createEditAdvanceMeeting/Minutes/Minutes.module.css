@@ -122,21 +122,32 @@ body[dir="rtl"] .Leftpolygon {
 .Button_General {
   padding: 12px 30px !important;
   font-size: 12px !important;
-  background: #5f78d6 !important;
+  background: #6172d6 !important;
   color: #fff !important;
   border: none !important;
   border-radius: 4px !important;
   font-weight: 600 !important;
+  width: 73px !important;
+  height: 29px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
 }
 
 .Button_General_nonActive {
-  padding: 12px 30px !important;
   font-size: 12px !important;
   background: #fff !important;
   color: #5a5a5a !important;
   border: 1px solid #e1e1e1 !important;
   border-radius: 4px !important;
   font-weight: 600 !important;
+  width: 73px !important;
+  height: 29px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
 }
 
 .Button_General:is(:hover, :active, :focus, :focus-visible) {
@@ -213,7 +224,8 @@ body[dir="rtl"] .Leftpolygon {
 }
 
 .ScrollerMinutes {
-  height: 25vh !important;
+  max-height: 370px !important;
+  overflow-y: auto !important;
   overflow-x: hidden !important;
 }
 
@@ -330,9 +342,71 @@ body[dir="rtl"] .errorNotesMessage_hidden_description {
 }
 .viewMinutesAttachments {
   max-height: 110px;
-  min-height: 110px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 15px;
 
+}
+
+.Button_Agenda {
+  padding: 12px 30px !important;
+  font-size: 12px !important;
+  background: #6172d6 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  width: 127px !important;
+  height: 29px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.Button_Agenda_nonActive {
+  font-size: 12px !important;
+  background: #fff !important;
+  color: #5a5a5a !important;
+  border: 1px solid #e1e1e1 !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  width: 127px !important;
+  height: 29px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.Reset_Button {
+  padding: 12px 30px !important;
+  font-size: 12px !important;
+  background: #fff !important;
+  color: #5a5a5a !important;
+  border-color: #e1e1e1 !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  width: 95px !important;
+  height: 39px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.Button_Save {
+  padding: 12px 30px !important;
+  font-size: 12px !important;
+  background: #5f78d6 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  width: 89px !important;
+  height: 39px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
 }

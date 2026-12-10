@@ -29,6 +29,11 @@ import {
 } from "../../../../../../store/actions/NewMeetingActions";
 import { GetAdvanceMeetingAgendabyMeetingIDForAgendaWiseMinutes } from "../../../../../../store/actions/AgendaWiseAgendaAction";
 import FilesMappingAgendaWiseMinutes from "./FilesMappingAgendaWiseMinutes";
+import {
+  DataRoomDownloadFileApiFunc,
+  DataRoomDownloadFileWithFooterApiFunc,
+} from "../../../../../../store/actions/DataRoom_actions";
+import { getFileExtension } from "../../../../../DataRoom/SearchFunctionality/option";
 import { removeHTMLTagsAndTruncate } from "../../../../../../commen/functions/utils";
 import useSnackbar from "../../../../../../components/elements/snack_bar/useSnackbar";
 import { useMeetingContext } from "../../../../../../context/MeetingContext";
@@ -250,6 +255,20 @@ const AgendaWise = ({
       let sizezero = true;
       let size = true;
 
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
+
       if (fileAttachments.length > 4) {
         show(t("Not-allowed-more-than-5-files"), "error");
         return;
@@ -288,8 +307,8 @@ const AgendaWise = ({
       // Update previousFileList to current fileList
       previousFileList = fileList;
     },
-    onDrop(e) {},
-    customRequest() {},
+    onDrop(e) { },
+    customRequest() { },
   };
   // Initialize previousFileList to an empty array
   let previousFileList = [];
@@ -542,7 +561,7 @@ const AgendaWise = ({
         value: findOptionValue.value,
       });
       setisEdit(true);
-    } 
+    }
   };
 
   //Retirive Document of Specific Minutes
@@ -701,6 +720,53 @@ const AgendaWise = ({
   };
 
   //Expanding and collapsing function
+  // Download a saved attachment (pdf goes through the footer download)
+  const downloadDocument = (record) => {
+    let data2 = {
+      FileID: Number(record.pK_FileID),
+    };
+    if (record.displayFileName?.split(".")[1] === "pdf") {
+      dispatch(
+        DataRoomDownloadFileWithFooterApiFunc(
+          navigate,
+          data2,
+          t,
+          record.displayFileName,
+        ),
+      );
+      return;
+    }
+    dispatch(
+      DataRoomDownloadFileApiFunc(navigate, data2, t, record.displayFileName),
+    );
+  };
+
+  // Open a saved attachment in the document viewer (same as View Meeting)
+  const pdfData = (record, ext) => {
+    let Data = {
+      taskId: 4,
+      commingFrom: 4,
+      fileName: record.displayFileName,
+      attachmentID: record.pK_FileID,
+    };
+    let pdfDataJson = JSON.stringify(Data);
+    if (
+      ext === "pdf" ||
+      ext === "doc" ||
+      ext === "docx" ||
+      ext === "xlx" ||
+      ext === "xlsx"
+    ) {
+      window.open(
+        Number(editorRole.status) === 10
+          ? `/Diskus/meetingDocumentViewer?pdfData=${encodeURIComponent(pdfDataJson)}`
+          : `/Diskus/documentViewer?pdfData=${encodeURIComponent(pdfDataJson)}`,
+        "_blank",
+        "noopener noreferrer",
+      );
+    }
+  };
+
   const handleshowMore = (index) => {
     setShowMoreIndex((prevIndex) => (prevIndex === index ? null : index));
     setShowMore((prevState) => !prevState);
@@ -717,36 +783,35 @@ const AgendaWise = ({
   };
 
   return (
-    <section>
+    <section className="mt-3">
       {Number(editorRole.status) === 1 ||
-      Number(editorRole.status) === 11 ||
-      Number(editorRole.status) === 12 ? null : (editorRole.role ===
+        Number(editorRole.status) === 11 ||
+        Number(editorRole.status) === 12 ? null : (editorRole.role ===
           "Organizer" &&
           Number(editorRole.status) === 9) ||
-        (Number(editorRole.status) === 10 && editorRole.role === "Organizer") ||
-        (editorRole.role === "Agenda Contributor" &&
-          Number(editorRole.status) === 9) ||
-        (Number(editorRole.status) === 10 &&
-          editorRole.role === "Agenda Contributor") ? (
+          (Number(editorRole.status) === 10 && editorRole.role === "Organizer") ||
+          (editorRole.role === "Agenda Contributor" &&
+            Number(editorRole.status) === 9) ||
+          (Number(editorRole.status) === 10 &&
+            editorRole.role === "Agenda Contributor") ? (
         <>
           {" "}
-          <Row className='mt-4'>
-            <Col lg={6} md={6} sm={6}>
-              <Select
-                options={agendaOptions}
-                maxMenuHeight={140}
-                value={{
-                  value: agendaOptionvalue.value,
-                  label: agendaOptionvalue.label,
-                }}
-                onChange={handleAgendaSelect}
-                isSearchable={false}
-              />
-            </Col>
-          </Row>
-          <Row className='mt-4'>
+
+          <Row >
             <Col lg={6} md={6} sm={6}>
               <Row className={styles["Add-note-QuillRow"]}>
+                <Col lg={12} md={12} sm={12}>
+                  <Select
+                    options={agendaOptions}
+                    maxMenuHeight={140}
+                    value={{
+                      value: agendaOptionvalue.value,
+                      label: agendaOptionvalue.label,
+                    }}
+                    onChange={handleAgendaSelect}
+                    isSearchable={false}
+                  />
+                </Col>
                 <Col
                   lg={12}
                   md={12}
@@ -754,21 +819,21 @@ const AgendaWise = ({
                   xs={12}
                   className={styles["Arabic_font_Applied"]}>
                   <RichTextEditor
-          key={currentLanguage}
-          value={addAgendaWiseFields.Description.value || ""}
-          placeholder={t("Minutes-details")}
-          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
-          className={styles["quill-height-addNote"]}
-          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
-        />
+                    key={currentLanguage}
+                    value={addAgendaWiseFields.Description.value || ""}
+                    placeholder={t("Minutes-details")}
+                    onChange={(html) => onTextChange(html, { ops: [] }, "user")}
+                    className={styles["quill-height-addNote"]}
+                    direction={currentLanguage === "ar" ? "rtl" : "ltr"}
+                  />
                 </Col>
               </Row>
-              <Row className='mt-5'>
+              <Row >
                 <Col>
                   <p
                     className={
                       addAgendaWiseFields.Description.errorStatus &&
-                      addAgendaWiseFields.Description.value === ""
+                        addAgendaWiseFields.Description.value === ""
                         ? ` ${styles["errorNotesMessage"]} `
                         : `${styles["errorNotesMessage_hidden"]}`
                     }>
@@ -808,36 +873,36 @@ const AgendaWise = ({
                 </Col>
               </Row>
             </Col>
-            <Col lg={6} md={6} sm={6}>
+            <Col lg={6} md={6} sm={6} className="mt-2">
               <section className={styles["viewAgendaWiseAttachments"]}>
                 {fileAttachments.length > 0 ? (
                   <>
-                    <Row className='mt-1'>
+                    <Row >
                       {fileAttachments.length > 0
                         ? fileAttachments.map((data, index) => {
-                            return (
-                              <>
-                                <Col lg={4} md={4} sm={4}>
-                                  <AttachmentViewer
-                                    data={data}
-                                    id={0}
-                                    name={data.DisplayAttachmentName}
-                                    fk_UID={userID}
-                                    handleClickRemove={() =>
-                                      handleRemoveFile(data)
-                                    }
-                                  />
-                                </Col>
-                              </>
-                            );
-                          })
+                          return (
+                            <>
+                              <Col lg={4} md={4} sm={4}>
+                                <AttachmentViewer
+                                  data={data}
+                                  id={0}
+                                  name={data.DisplayAttachmentName}
+                                  fk_UID={userID}
+                                  handleClickRemove={() =>
+                                    handleRemoveFile(data)
+                                  }
+                                />
+                              </Col>
+                            </>
+                          );
+                        })
                         : null}
                     </Row>
                   </>
                 ) : null}
               </section>
 
-              <Row className='mt-2'>
+              <Row >
                 <Col lg={12} md={12} sm={12}>
                   <Dragger
                     fileList={[]}
@@ -886,7 +951,7 @@ const AgendaWise = ({
                       prefix='minutes_accordion'
                       className={styles["notes_accordion"]}
                       key={data.agendaID}
-                      // onChange={handleChangeExpanded(data?.pK_NotesID)}
+                    // onChange={handleChangeExpanded(data?.pK_NotesID)}
                     >
                       <Accordion.Header
                         onClick={() =>
@@ -953,15 +1018,15 @@ const AgendaWise = ({
                                                     <span
                                                       className={
                                                         styles[
-                                                          "Show_more_Styles"
+                                                        "Show_more_Styles"
                                                         ]
                                                       }
                                                       onClick={toggleExpansion}>
                                                       {expanded &&
-                                                      Itemsdata.minutesDetails.substring(
-                                                        0,
-                                                        120,
-                                                      )
+                                                        Itemsdata.minutesDetails.substring(
+                                                          0,
+                                                          120,
+                                                        )
                                                         ? t("See-more")
                                                         : ""}
                                                     </span>
@@ -973,12 +1038,12 @@ const AgendaWise = ({
                                                   <span
                                                     className={
                                                       styles[
-                                                        "Date_Minutes_And_time"
+                                                      "Date_Minutes_And_time"
                                                       ]
                                                     }>
                                                     {newTimeFormaterAsPerUTCFullDate(
                                                       Itemsdata.lastUpdatedDate +
-                                                        Itemsdata.lastUpdatedTime,
+                                                      Itemsdata.lastUpdatedTime,
                                                       currentLanguage,
                                                     )}
                                                   </span>
@@ -996,7 +1061,7 @@ const AgendaWise = ({
                                                       )
                                                     }>
                                                     {showMoreIndex ===
-                                                    detailIndex
+                                                      detailIndex
                                                       ? t("Hide-details")
                                                       : t("Show-details")}
                                                   </span>
@@ -1007,6 +1072,9 @@ const AgendaWise = ({
                                                 Itemsdata={Itemsdata}
                                                 showMore={showMore}
                                                 detailIndex={detailIndex}
+                                                downloadDocument={downloadDocument}
+                                                pdfData={pdfData}
+                                                getFileExtension={getFileExtension}
                                               />
                                             </Col>
                                             <Col
@@ -1027,9 +1095,8 @@ const AgendaWise = ({
                                                 />
                                                 <div
                                                   className={`
-                                                     ${
-                                                       styles["Line_heigh"]
-                                                     } ${"d-flex flex-column"} `}>
+                                                     ${styles["Line_heigh"]
+                                                    } ${"d-flex flex-column"} `}>
                                                   <span
                                                     className={
                                                       styles["Uploaded_heading"]
@@ -1043,26 +1110,26 @@ const AgendaWise = ({
                                                 </div>
                                                 {Number(editorRole.status) ===
                                                   1 ||
-                                                Number(editorRole.status) ===
+                                                  Number(editorRole.status) ===
                                                   11 ||
-                                                Number(editorRole.status) ===
+                                                  Number(editorRole.status) ===
                                                   12 ? null : (editorRole.role ===
                                                     "Organizer" &&
                                                     Number(
                                                       editorRole.status,
                                                     ) === 9) ||
-                                                  (Number(editorRole.status) ===
-                                                    10 &&
-                                                    editorRole.role ===
+                                                    (Number(editorRole.status) ===
+                                                      10 &&
+                                                      editorRole.role ===
                                                       "Organizer") ||
-                                                  (editorRole.role ===
-                                                    "Agenda Contributor" &&
-                                                    Number(
-                                                      editorRole.status,
-                                                    ) === 9) ||
-                                                  (Number(editorRole.status) ===
-                                                    10 &&
-                                                    editorRole.role ===
+                                                    (editorRole.role ===
+                                                      "Agenda Contributor" &&
+                                                      Number(
+                                                        editorRole.status,
+                                                      ) === 9) ||
+                                                    (Number(editorRole.status) ===
+                                                      10 &&
+                                                      editorRole.role ===
                                                       "Agenda Contributor") ? (
                                                   <img
                                                     draggable={false}
@@ -1081,43 +1148,43 @@ const AgendaWise = ({
                                           </Row>
                                           {/* the minute being edited cannot be removed */}
                                           {isEdit === true &&
-                                          Number(updateData?.MinutesID) ===
+                                            Number(updateData?.MinutesID) ===
                                             Number(Itemsdata.minuteID)
                                             ? null
                                             : Number(editorRole.status) === 1 ||
-                                          Number(editorRole.status) === 11 ||
-                                          Number(editorRole.status) ===
-                                            12 ? null : (editorRole.role ===
-                                              "Organizer" &&
+                                              Number(editorRole.status) === 11 ||
                                               Number(editorRole.status) ===
+                                              12 ? null : (editorRole.role ===
+                                                "Organizer" &&
+                                                Number(editorRole.status) ===
                                                 9) ||
-                                            (Number(editorRole.status) === 10 &&
-                                              editorRole.role ===
-                                                "Organizer") ||
-                                            (editorRole.role ===
-                                              "Agenda Contributor" &&
-                                              Number(editorRole.status) ===
-                                                9) ||
-                                            (Number(editorRole.status) === 10 &&
-                                              editorRole.role ===
-                                                "Agenda Contributor") ||
-                                            userID === organizerID ? (
-                                            <img
-                                              draggable={false}
-                                              src={RedCroseeIcon}
-                                              height='20.76px'
-                                              alt=''
-                                              width='20.76px'
-                                              className={
-                                                styles["RedCrossClass"]
-                                              }
-                                              onClick={() =>
-                                                handleRemovingTheMinutesAgendaWise(
-                                                  Itemsdata,
-                                                )
-                                              }
-                                            />
-                                          ) : null}
+                                                (Number(editorRole.status) === 10 &&
+                                                  editorRole.role ===
+                                                  "Organizer") ||
+                                                (editorRole.role ===
+                                                  "Agenda Contributor" &&
+                                                  Number(editorRole.status) ===
+                                                  9) ||
+                                                (Number(editorRole.status) === 10 &&
+                                                  editorRole.role ===
+                                                  "Agenda Contributor") ||
+                                                userID === organizerID ? (
+                                              <img
+                                                draggable={false}
+                                                src={RedCroseeIcon}
+                                                height='20.76px'
+                                                alt=''
+                                                width='20.76px'
+                                                className={
+                                                  styles["RedCrossClass"]
+                                                }
+                                                onClick={() =>
+                                                  handleRemovingTheMinutesAgendaWise(
+                                                    Itemsdata,
+                                                  )
+                                                }
+                                              />
+                                            ) : null}
                                         </Col>
                                       </Row>
                                     </div>

@@ -233,6 +233,20 @@ const Minutes = () => {
       let sizezero = true;
       let size = true;
 
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
+
       if (fileAttachments.length > 4) {
         show(t("Not-allowed-more-than-5-files"), "error");
         return;
@@ -347,6 +361,9 @@ const Minutes = () => {
         {},
       ),
     );
+    // Coming back from the Agenda-wise tab: start with an empty General editor
+    // (same as the View Meeting Minutes tab).
+    if (!general) handleResetBtnFunc();
     setAgenda(false);
     setGeneral(true);
   };
@@ -733,8 +750,8 @@ const Minutes = () => {
             text={t("Agenda-wise")}
             className={
               agenda
-                ? styles["Button_General"]
-                : styles["Button_General_nonActive"]
+                ? styles["Button_Agenda"]
+                : styles["Button_Agenda_nonActive"]
             }
             onClick={handleAgendaWiseClick}
           />
@@ -783,7 +800,7 @@ const Minutes = () => {
         />
                   </Col>
                 </Row>
-                <Row className='mt-5'>
+                <Row className='mt-2'>
                   <Col>
                     <p
                       className={
@@ -805,14 +822,14 @@ const Minutes = () => {
                     className='d-flex gap-2 justify-content-end'>
                     <Button
                       text={t("Reset")}
-                      className={styles["Previous_Button"]}
+                      className={styles["Reset_Button"]}
                       onClick={handleResetBtnFunc}
                     />
                     {isEdit === true ? (
                       <>
                         <Button
                           text={t("Update")}
-                          className={styles["Button_General"]}
+                          className={styles["Button_Save"]}
                           onClick={handleUpdateFunc}
                         />
                       </>
@@ -820,7 +837,7 @@ const Minutes = () => {
                       <>
                         <Button
                           text={t("Save")}
-                          className={styles["Button_General"]}
+                          className={styles["Button_Save"]}
                           onClick={handleAddClick}
                         />
                       </>

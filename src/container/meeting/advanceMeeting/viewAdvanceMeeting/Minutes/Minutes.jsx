@@ -251,6 +251,20 @@ const Minutes = () => {
       let fileSizeArr = fileSize; // Assuming fileSize is already defined somewhere
       let sizezero = true;
       let size = true;
+
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
       if (fileList.length > 5) {
         show(t("Not-allowed-more-than-5-files"), "error");
         return;

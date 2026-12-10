@@ -62,7 +62,8 @@
 }
 
 .ScrollerMinutes {
-  height: 25vh !important;
+  max-height: 370px !important;
+  overflow-y: auto !important;
   overflow-x: hidden !important;
 }
 
@@ -110,6 +111,7 @@ body[dir="rtl"] .modal-Note-Title-Input {
   height: 18vh !important;
   border-radius: 3px !important;
   position: relative;
+  margin-top: 15px;
 }
 
 .quill-height-addNote .ql-toolbar.ql-snow {
@@ -338,7 +340,6 @@ body[dir="rtl"] .MinusIcon {
 }
 .viewAgendaWiseAttachments {
   max-height: 110px;
-  min-height: 110px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 15px;
