@@ -87,6 +87,8 @@ p.minutes-text {
   /* margin: 0 !important; */
   /* word-break: break-all; */
   white-space: pre-wrap;
+  word-break: break-word  !important;
+
   max-width: 100% !important;
 }
 

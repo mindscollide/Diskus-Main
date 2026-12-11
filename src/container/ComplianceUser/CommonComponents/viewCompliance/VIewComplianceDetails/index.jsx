@@ -325,6 +325,7 @@ const ViewComplianceDetails = () => {
     //  ALWAYS RESET TYPE WHEN COMING FROM COMPLIANCE
     setStatusChangeType("compliance");
 
+
     // if compliance status is changed to Complete check any task still in In Progress or Pending status
     if (event.value === 3) {
       if (complianceDetailsState.status.value === 3) {
