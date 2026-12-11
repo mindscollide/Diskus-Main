@@ -846,7 +846,7 @@ const ComplainceDetails = () => {
     }
 
     // Status changed to Cancel
-    if (event.value === 9) {
+    if (event.value === 8) {
       if (complianceDetailsState.status.value === 9) {
         // setTempSelectedComplianceStatus(event);
         // setComplianceOnHoldModal(true);
