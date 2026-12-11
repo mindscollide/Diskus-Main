@@ -785,6 +785,7 @@ const Talk = () => {
                 </span>
                 <svg
                   id='Icon_feather-video'
+                  className='talk-video-camera-icon'
                   data-name='Icon feather-video'
                   xmlns='http://www.w3.org/2000/svg'
                   width='34'

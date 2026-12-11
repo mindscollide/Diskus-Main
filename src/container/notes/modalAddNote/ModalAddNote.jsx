@@ -6,8 +6,6 @@ import {
 } from "../../../components/elements";
 import { Row, Col, Container, Form } from "react-bootstrap";
 import RichTextEditor from "../../../components/elements/RichTextEditor/RichTextEditor";
-import "react-quill/dist/quill.snow.css";
-import "react-quill/dist/quill.snow.css";
 import styles from "./ModalAddNote.module.css";
 import { useDispatch } from "react-redux";
 import CustomUpload from "../../../components/elements/upload/Upload";

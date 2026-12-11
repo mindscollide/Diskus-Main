@@ -284,6 +284,8 @@ const RichTextEditor = forwardRef(function RichTextEditor(
     if (incoming === lastEmitted.current) return;
     lastEmitted.current = incoming;
     wasEmpty.current = !incoming;
+    // Cleared from outside (saved / reset): start again with the default font.
+    if (!incoming) lastFont.current = DEFAULT_FONT;
     editor.commands.setContent(incoming, { emitUpdate: false });
   }, [value, editor]);
 
@@ -326,7 +328,10 @@ const RichTextEditor = forwardRef(function RichTextEditor(
                   ? "4"
                   : "0",
             quote: ed.isActive("blockquote"),
-            font: style.quillFont || "",
+            // An empty editor (e.g. right after saving) gets the last chosen font on the
+            // first typed character, so the dropdown shows that font instead of Impact.
+            font:
+              style.quillFont || (ed.isEmpty ? lastFont.current : ""),
             bold: ed.isActive("bold"),
             italic: ed.isActive("italic"),
             underline: ed.isActive("underline"),

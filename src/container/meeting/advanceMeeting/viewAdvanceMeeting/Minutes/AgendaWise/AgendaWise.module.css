@@ -450,6 +450,8 @@ p.minutes-text {
   overflow: hidden;
   /* word-break: break-all; */
   white-space: pre-wrap;
+  word-break: break-word  !important;
+
 }
 
 span.bar-line {
