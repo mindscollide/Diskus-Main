@@ -247,7 +247,7 @@ export const CommitteeProvider = ({ children }) => {
       if (!CommitteeMeetingMQTT) return;
 
       const callAddAndUpdateCommitteeMeeting = async () => {
-        const { committeeID, meeting } = CommitteeMeetingMQTT;
+        const { committeeID, meeting,talkGroupID } = CommitteeMeetingMQTT;
         if (Number(committeeInfo?.committeeID) !== Number(committeeID)) return;
 
         if (!meeting?.pK_MDID) return;
@@ -256,7 +256,11 @@ export const CommitteeProvider = ({ children }) => {
         // whichever tab happens to be active when the MQTT arrives (that
         // previously let a publish event add the meeting to the Proposed
         // or Draft tab if the user was viewing it at the time).
-        const newMeetingData = await mqttMeetingData(meeting, 1);
+        let newUpdatedData= { 
+          ...meeting,
+          talkGroupID: talkGroupID
+        }
+        const newMeetingData = await mqttMeetingData(newUpdatedData, 1);
 
         setCommitteePublishedMeetingData((prev) => {
           const existingIndex = prev.findIndex(

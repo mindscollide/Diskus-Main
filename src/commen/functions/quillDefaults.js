@@ -38,8 +38,22 @@ export const attachDefaultEditorFormats = (
     if (size && current.size) toUse.size = current.size;
   };
 
+  // A font / size the user picks or types with is remembered straight from the
+  // change itself. Reading it back from the cursor (rememberFormat) is not enough: it
+  // needs a live selection, which the toolbar dropdown / a saved-and-cleared editor
+  // does not always have, so the next text then fell back to the default font while
+  // the dropdown still showed the chosen one.
+  const rememberFromDelta = (delta) => {
+    delta.ops.forEach((op) => {
+      if (!op.attributes) return;
+      if (font && op.attributes.font) toUse.font = op.attributes.font;
+      if (size && op.attributes.size) toUse.size = op.attributes.size;
+    });
+  };
+
   const onTextChange = (delta, oldDelta, source) => {
     if (source !== "user") return;
+    rememberFromDelta(delta);
 
     // not the first text of an empty editor: just remember the format in use
     if (oldDelta.length() > 1) {
@@ -68,11 +82,27 @@ export const attachDefaultEditorFormats = (
     rememberFormat();
   };
 
+  // The toolbar's font / size dropdowns: choosing one in an EMPTY editor changes no
+  // text, so the choice is only visible here.
+  const toolbarContainer = quill.getModule("toolbar")?.container;
+  const onPick = (event) => {
+    const attribute = event.target.classList.contains("ql-font")
+      ? "font"
+      : event.target.classList.contains("ql-size")
+        ? "size"
+        : null;
+    if (!attribute) return;
+    const wanted = attribute === "font" ? font : size;
+    if (wanted && event.target.value) toUse[attribute] = event.target.value;
+  };
+  toolbarContainer?.addEventListener("change", onPick);
+
   quill.on("text-change", onTextChange);
   quill.on("selection-change", rememberFormat);
   return () => {
     quill.off("text-change", onTextChange);
     quill.off("selection-change", rememberFormat);
+    toolbarContainer?.removeEventListener("change", onPick);
   };
 };
 

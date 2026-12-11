@@ -624,3 +624,8 @@ body[dir="rtl"] img.edit-icon {
   top: 0;
   cursor: pointer;
 }
+
+/* Saved rich-text paragraphs: blank lines are real empty <p>, so no extra margin (avoids double gap) */
+p.minutes-text p {
+  margin: 0;
+}

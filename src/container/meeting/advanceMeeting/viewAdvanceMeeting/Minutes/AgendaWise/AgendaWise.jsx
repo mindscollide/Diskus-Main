@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styles from "./AgendaWise.module.css";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,11 +12,9 @@ import {
 import DeleteCommentAgenda from "../deleteCommentModal/DeleteCommentModalAgendaWise";
 import Select from "react-select";
 import { Col, Row } from "react-bootstrap";
-import { useRef } from "react";
 import { Upload } from "antd";
 import featherupload from "../../../../../../assets/images/featherupload.svg";
-import ReactQuill, { Quill } from "react-quill";
-import { useDefaultEditorFormats } from "../../../../../../commen/functions/quillDefaults";
+import RichTextEditor from "../../../../../../components/elements/RichTextEditor/RichTextEditor";
 // import EditIcon from "../../../../../../assets/images/Edit-Icon.png";
 import { useSelector } from "react-redux";
 import {
@@ -165,9 +163,6 @@ const AgendaWise = ({
     (state) => state.MinutesReducer.deleteMinuteAgenda,
   );
 
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
 
   const { Dragger } = Upload;
 
@@ -187,16 +182,6 @@ const AgendaWise = ({
   });
   let userID = localStorage.getItem("userID");
 
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  console.log(AllAgendas, "AllAgendasAllAgendasAllAgendas");
-
   useEffect(() => {
     const agendaList = AllAgendas?.agendaList ?? [];
 
@@ -214,28 +199,6 @@ const AgendaWise = ({
     setAgendaOptions(NewData);
   }, [AllAgendas]);
 
-  const modules = {
-    toolbar: {
-      container: [
-        {
-          size: ["14px", "16px", "18px"],
-        },
-        { font: ["impact", "courier", "comic", "Montserrat"] },
-        { bold: {} },
-        { italic: {} },
-        { underline: {} },
-
-        { color: [] },
-        { background: [] },
-        { align: [] },
-        { list: "ordered" },
-        { list: "bullet" },
-      ],
-      handlers: {},
-      clipboard: { matchVisual: false },
-    },
-  };
-
   const props = {
     name: "file",
     multiple: true,
@@ -251,6 +214,20 @@ const AgendaWise = ({
       let fileSizeArr = fileSize; // Assuming fileSize is already defined somewhere
       let sizezero = true;
       let size = true;
+
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
 
       if (fileList.length > 5) {
         show(t("Not-allowed-more-than-5-files"), "error");
@@ -400,7 +377,8 @@ const AgendaWise = ({
     let newFolder = [];
     let newfile = [];
     if (fileForSend.length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingAgendaWiseMinutesApi(
             navigate,
@@ -411,10 +389,7 @@ const AgendaWise = ({
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingagendaWiseMinutesApi(
           navigate,
@@ -682,7 +657,8 @@ const AgendaWise = ({
     let newfile = [...previousFileIDs];
     let fileObj = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingAgendaWiseMinutesApi(
             navigate,
@@ -692,9 +668,7 @@ const AgendaWise = ({
             fileObj,
           ),
         );
-      });
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingagendaWiseMinutesApi(
           navigate,
@@ -1096,21 +1070,17 @@ const AgendaWise = ({
                     onChange={handleAgendaSelect}
                     isSearchable={false}
                   />
-                  <ReactQuill
-                    ref={setEditorRef}
-                    theme='snow'
+                  <RichTextEditor
+                    key={currentLanguage}
                     value={addNoteFields.Description.value || ""}
-                    placeholder={t("Minutes-details")}
-                    onChange={onTextChange}
-                    modules={modules}
+                    placeholder={t("Minutes-text")}
+                    onChange={(html) => onTextChange(html, { ops: [] }, "user")}
                     className={styles["quill-height-addNote"]}
-                    style={{
-                      direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                    }}
+                    direction={currentLanguage === "ar" ? "rtl" : "ltr"}
                   />
                 </Col>
               </Row>
-              <Row className='mt-5'>
+              <Row className='mt-2'>
                 <Col>
                   <p
                     className={
@@ -1214,6 +1184,7 @@ const AgendaWise = ({
           </Row>
         </>
       ) : null}
+      <div className={styles["agenda-wise-minutes-list"]}>
       {minutesData.map((data, index) => {
         const isOpen = openIndices.includes(index);
         let attachmentResult = hasAttachments(data);
@@ -2228,6 +2199,7 @@ const AgendaWise = ({
           </Row>
         );
       })}
+      </div>
 
       {deleteMinuteAgenda ? (
         <DeleteCommentAgenda

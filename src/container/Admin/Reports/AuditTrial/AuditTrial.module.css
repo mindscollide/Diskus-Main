@@ -81,6 +81,7 @@ body[dir="rtl"] .searchbox_icon_userhistoryLogin {
 .AuditMainSection {
   width: 96% !important;
   margin: 0 auto !important;
+  padding: 12px 0 !important;
 }
 
 .ResetBtn {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Col, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
 import styles from "./AuditTrial.module.css";
 import { useTranslation } from "react-i18next";
 import gregorian from "react-date-object/calendars/gregorian";
@@ -662,238 +662,240 @@ const AuditTrial = () => {
   }, 50);
 
   return (
-    <section className={styles["AuditMainSection"]}>
-      <Row className="mt-5">
-        <Col lg={8} md={8} sm={8}>
-          <span className={styles["AuditTrialHeading"]}>
-            {t("Audit-trial")}
-          </span>
-        </Col>
-        <Col lg={4} md={4} sm={4}>
-          <section className={styles["report_search_Box"]}>
-            <TextField
-              applyClass={"user-login-history-searchbar"}
-              labelclass={"d-none"}
-              width={"100%"}
-              iconclassname={"d-block"}
-              value={auditTrialSearch.title}
-              onKeyDown={handleKeyDown}
-              change={handeSearchBoxTextField}
-              placeholder={`${t("Search")}...`}
-              name={"Title"}
-              inputicon={
-                <img
-                  draggable="false"
-                  src={searchicon}
-                  alt=""
-                  className={styles["searchbox_icon_userhistoryLogin"]}
-                  onClick={handleSearchIcon}
-                />
-              }
-            />
-            {enterPressedSearch && (
-              <img
-                src={CrossIcon}
-                className={styles["SearchFieldCrossIcon"]}
-                onClick={handlePressedEnterSearch}
-                alt=""
+    <Container>
+      <section className={styles["AuditMainSection"]}>
+        <Row >
+          <Col lg={6} md={6} sm={6}>
+            <span className={styles["AuditTrialHeading"]}>
+              {t("Audit-trial")}
+            </span>
+          </Col>
+          <Col lg={6} md={6} sm={6}>
+            <section className={styles["report_search_Box"]}>
+              <TextField
+                applyClass={"user-login-history-searchbar"}
+                labelclass={"d-none"}
+                width={"100%"}
+                iconclassname={"d-block"}
+                value={auditTrialSearch.title}
+                onKeyDown={handleKeyDown}
+                change={handeSearchBoxTextField}
+                placeholder={`${t("Search")}...`}
+                name={"Title"}
+                inputicon={
+                  <img
+                    draggable="false"
+                    src={searchicon}
+                    alt=""
+                    className={styles["searchbox_icon_userhistoryLogin"]}
+                    onClick={handleSearchIcon}
+                  />
+                }
               />
-            )}
-            {searchBar && (
-              <>
-                <span className={styles["SearchBoxAuditTrial"]}>
-                  <Row className="mt-2">
-                    <Col
-                      lg={12}
-                      md={12}
-                      sm={12}
-                      className="d-flex justify-content-end align-items-center"
-                    >
-                      <img
-                        src={CrossIcon}
-                        className="cursor-pointer"
-                        alt=""
-                        onClick={handleCrossIcon}
-                      />
-                    </Col>
-                  </Row>
-                  <Row className="mt-3">
-                    <Col lg={6} md={6} sm={6}>
-                      <div className="d-flex flex-column flex-wrap">
-                        <span className={styles["SearchBoxEntities"]}>
-                          {t("User")}
-                        </span>
-                        <TextField
-                          labelclass={"d-none"}
-                          width={"100%"}
-                          value={auditTrialSearch.userName}
-                          iconclassname={"d-block"}
-                          placeholder={t("Username")}
-                          name={"UserName"}
-                          change={handeSearchBoxTextField}
+              {enterPressedSearch && (
+                <img
+                  src={CrossIcon}
+                  className={styles["SearchFieldCrossIcon"]}
+                  onClick={handlePressedEnterSearch}
+                  alt=""
+                />
+              )}
+              {searchBar && (
+                <>
+                  <span className={styles["SearchBoxAuditTrial"]}>
+                    <Row className="mt-2">
+                      <Col
+                        lg={12}
+                        md={12}
+                        sm={12}
+                        className="d-flex justify-content-end align-items-center"
+                      >
+                        <img
+                          src={CrossIcon}
+                          className="cursor-pointer"
+                          alt=""
+                          onClick={handleCrossIcon}
                         />
-                      </div>
-                    </Col>
-                    <Col lg={6} md={6} sm={6}>
-                      <div className="d-flex flex-column flex-wrap">
-                        <span className={styles["SearchBoxEntities"]}>
-                          {t("IP")}
-                        </span>
-                        <TextField
-                          labelclass={"d-none"}
-                          width={"100%"}
-                          value={auditTrialSearch.IpAddress}
-                          iconclassname={"d-block"}
-                          placeholder={`${t("IP")}`}
-                          name={"IPAddress"}
-                          change={handeSearchBoxTextField}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
-                  <Row className="mt-3">
-                    <Col lg={6} md={6} sm={6}>
-                      <div className="d-flex flex-column flex-wrap">
-                        <span className={styles["SearchBoxEntities"]}>
-                          {t("Login-date")}
-                        </span>
+                      </Col>
+                    </Row>
+                    <Row className="mt-3">
+                      <Col lg={6} md={6} sm={6}>
+                        <div className="d-flex flex-column flex-wrap">
+                          <span className={styles["SearchBoxEntities"]}>
+                            {t("User")}
+                          </span>
+                          <TextField
+                            labelclass={"d-none"}
+                            width={"100%"}
+                            value={auditTrialSearch.userName}
+                            iconclassname={"d-block"}
+                            placeholder={t("Username")}
+                            name={"UserName"}
+                            change={handeSearchBoxTextField}
+                          />
+                        </div>
+                      </Col>
+                      <Col lg={6} md={6} sm={6}>
+                        <div className="d-flex flex-column flex-wrap">
+                          <span className={styles["SearchBoxEntities"]}>
+                            {t("IP")}
+                          </span>
+                          <TextField
+                            labelclass={"d-none"}
+                            width={"100%"}
+                            value={auditTrialSearch.IpAddress}
+                            iconclassname={"d-block"}
+                            placeholder={`${t("IP")}`}
+                            name={"IPAddress"}
+                            change={handeSearchBoxTextField}
+                          />
+                        </div>
+                      </Col>
+                    </Row>
+                    <Row className="mt-3">
+                      <Col lg={6} md={6} sm={6}>
+                        <div className="d-flex flex-column flex-wrap">
+                          <span className={styles["SearchBoxEntities"]}>
+                            {t("Login-date")}
+                          </span>
 
-                        <DatePicker
-                          format={"DD/MM/YYYY"}
-                          placeholder={t("Login-date")}
-                          value={auditTrialSearch.LoginDateView}
-                          render={
-                            <InputIcon
-                              placeholder={t("Date-from")}
-                              className={styles["UserLoginHistory_datePicker"]}
-                            />
-                          }
-                          editable={false}
-                          className="datePickerTodoCreate2"
-                          onOpenPickNewDate={true}
-                          containerClassName={styles["datePicker_Container"]}
-                          inputMode=""
-                          calendar={calendarValue}
-                          locale={localValue}
-                          onChange={handleChangeLoginDate}
-                          // FIX: Login Date - Disable dates AFTER Logout Date (including Logout Date)
-                          // We add 1 day to Logout Date so that Logout Date is also disabled
-                          maxDate={
-                            auditTrialSearch.LogoutDate
-                              ? getAdjustedDate(
+                          <DatePicker
+                            format={"DD/MM/YYYY"}
+                            placeholder={t("Login-date")}
+                            value={auditTrialSearch.LoginDateView}
+                            render={
+                              <InputIcon
+                                placeholder={t("Date-from")}
+                                className={styles["UserLoginHistory_datePicker"]}
+                              />
+                            }
+                            editable={false}
+                            className="datePickerTodoCreate2"
+                            onOpenPickNewDate={true}
+                            containerClassName={styles["datePicker_Container"]}
+                            inputMode=""
+                            calendar={calendarValue}
+                            locale={localValue}
+                            onChange={handleChangeLoginDate}
+                            // FIX: Login Date - Disable dates AFTER Logout Date (including Logout Date)
+                            // We add 1 day to Logout Date so that Logout Date is also disabled
+                            maxDate={
+                              auditTrialSearch.LogoutDate
+                                ? getAdjustedDate(
                                   auditTrialSearch.LogoutDate,
                                   "max",
                                 )
-                              : undefined
-                          }
-                        />
-                      </div>
-                    </Col>
-                    <Col lg={6} md={6} sm={6}>
-                      <div className="d-flex flex-column flex-wrap">
-                        <span className={styles["SearchBoxEntities"]}>
-                          {t("Logout-date")}
-                        </span>
+                                : undefined
+                            }
+                          />
+                        </div>
+                      </Col>
+                      <Col lg={6} md={6} sm={6}>
+                        <div className="d-flex flex-column flex-wrap">
+                          <span className={styles["SearchBoxEntities"]}>
+                            {t("Logout-date")}
+                          </span>
 
-                        <DatePicker
-                          format={"DD/MM/YYYY"}
-                          placeholder={t("Logout-date")}
-                          value={auditTrialSearch.LogoutDateView}
-                          render={
-                            <InputIcon
-                              placeholder={t("Logout-date")}
-                              className={styles["UserLoginHistory_datePicker"]}
-                            />
-                          }
-                          editable={false}
-                          className="datePickerTodoCreate2"
-                          onOpenPickNewDate={true}
-                          containerClassName={styles["datePicker_Container"]}
-                          inputMode=""
-                          calendar={calendarValue}
-                          locale={localValue}
-                          onChange={handleChangeLogoutDate}
-                          // FIX: Logout Date - Disable dates BEFORE Login Date (including Login Date)
-                          // We subtract 1 day from Login Date so that Login Date is also disabled
-                          minDate={
-                            auditTrialSearch.LoginDate
-                              ? getAdjustedDate(
+                          <DatePicker
+                            format={"DD/MM/YYYY"}
+                            placeholder={t("Logout-date")}
+                            value={auditTrialSearch.LogoutDateView}
+                            render={
+                              <InputIcon
+                                placeholder={t("Logout-date")}
+                                className={styles["UserLoginHistory_datePicker"]}
+                              />
+                            }
+                            editable={false}
+                            className="datePickerTodoCreate2"
+                            onOpenPickNewDate={true}
+                            containerClassName={styles["datePicker_Container"]}
+                            inputMode=""
+                            calendar={calendarValue}
+                            locale={localValue}
+                            onChange={handleChangeLogoutDate}
+                            // FIX: Logout Date - Disable dates BEFORE Login Date (including Login Date)
+                            // We subtract 1 day from Login Date so that Login Date is also disabled
+                            minDate={
+                              auditTrialSearch.LoginDate
+                                ? getAdjustedDate(
                                   auditTrialSearch.LoginDate,
                                   "min",
                                 )
-                              : undefined
-                          }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      </Col>
+                    </Row>
+                    <Row className="mt-2">
+                      <Col lg={6} md={6} sm={6}></Col>
+                    </Row>
+                    <Row className="mt-3">
+                      <Col lg={6} md={6} sm={6}>
+                        <div className="d-flex flex-column flex-wrap">
+                          <span className={styles["SearchBoxEntities"]}>
+                            {t("Interface")}
+                          </span>
+                          <Select
+                            placeholder={t("Interface")}
+                            options={DeviceIdType}
+                            onChange={handleChangeInterface}
+                          />
+                        </div>
+                      </Col>
+                      <Col lg={6} md={6} sm={6}></Col>
+                    </Row>
+                    <Row className="mt-3">
+                      <Col
+                        lg={12}
+                        md={12}
+                        sm={12}
+                        className="d-flex justify-content-end gap-2 align-items-center"
+                      >
+                        <Button
+                          text={t("Reset")}
+                          className={styles["ResetBtn"]}
+                          onClick={handleResetButton}
                         />
-                      </div>
-                    </Col>
-                  </Row>
-                  <Row className="mt-2">
-                    <Col lg={6} md={6} sm={6}></Col>
-                  </Row>
-                  <Row className="mt-3">
-                    <Col lg={6} md={6} sm={6}>
-                      <div className="d-flex flex-column flex-wrap">
-                        <span className={styles["SearchBoxEntities"]}>
-                          {t("Interface")}
-                        </span>
-                        <Select
-                          placeholder={t("Interface")}
-                          options={DeviceIdType}
-                          onChange={handleChangeInterface}
+                        <Button
+                          text={t("Search")}
+                          className={styles["SearchBtn"]}
+                          onClick={handleSearchAuditTrialListing}
                         />
-                      </div>
-                    </Col>
-                    <Col lg={6} md={6} sm={6}></Col>
-                  </Row>
-                  <Row className="mt-3">
-                    <Col
-                      lg={12}
-                      md={12}
-                      sm={12}
-                      className="d-flex justify-content-end gap-2 align-items-center"
-                    >
-                      <Button
-                        text={t("Reset")}
-                        className={styles["ResetBtn"]}
-                        onClick={handleResetButton}
-                      />
-                      <Button
-                        text={t("Search")}
-                        className={styles["SearchBtn"]}
-                        onClick={handleSearchAuditTrialListing}
-                      />
-                    </Col>
-                  </Row>
-                </span>
-              </>
-            )}
-          </section>
-        </Col>
-      </Row>
-      <Row>
-        <Col lg={12} md={12} sm={12}>
-          <span className={styles["AuditTrial_Box"]}>
-            <Row>
-              <Col lg={12} md={12} sm={12}>
-                <Table
-                  column={AuditTrialColumns}
-                  rows={auditTrialListingTableData}
-                  pagination={false}
-                  footer={false}
-                  className={"userlogin_history_tableP"}
-                  size={"small"}
-                  scroll={{ y: "49vh", x: "100%" }}
-                />
-              </Col>
-            </Row>
-          </span>
-        </Col>
-      </Row>
-      {ViewActionModalGlobalState && (
-        <ViewActionModal viewActionModalDataState={viewActionModalDataState} />
-      )}
-      {SnackBar}
-    </section>
+                      </Col>
+                    </Row>
+                  </span>
+                </>
+              )}
+            </section>
+          </Col>
+        </Row>
+        <Row>
+          <Col lg={12} md={12} sm={12}>
+            <span className={styles["AuditTrial_Box"]}>
+              <Row>
+                <Col lg={12} md={12} sm={12}>
+                  <Table
+                    column={AuditTrialColumns}
+                    rows={auditTrialListingTableData}
+                    pagination={false}
+                    footer={false}
+                    className={"userlogin_history_tableP"}
+                    size={"small"}
+                    scroll={{ y: "49vh", x: "100%" }}
+                  />
+                </Col>
+              </Row>
+            </span>
+          </Col>
+        </Row>
+        {ViewActionModalGlobalState && (
+          <ViewActionModal viewActionModalDataState={viewActionModalDataState} />
+        )}
+        {SnackBar}
+      </section>
+    </Container>
   );
 };
 

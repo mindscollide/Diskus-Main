@@ -4,6 +4,7 @@ import { Col, Row } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../../components/elements";
 import MeetingDetails from "./meetingDetails/MeetingDetails";
+import CancelButtonModal from "./meetingDetails/CancelButtonModal/CancelButtonModal";
 import Organizers from "./Organizers/Organizers";
 import AgendaContributers from "./AgendaContributors/AgendaContributers";
 import Participants from "./Participants/Participants";
@@ -427,6 +428,8 @@ const CreateEditAdvanceMeeting = () => {
             {createEditActionsPageTab && <Actions />}
             {createEditPollsTab && <Polls />}
             {createEditAttendanceTab && <Attendence />}
+            {/* One Cancel confirmation for every tab (it used to live only inside Meeting Details) */}
+            <CancelButtonModal />
           </span>
         </Col>
       </Row>

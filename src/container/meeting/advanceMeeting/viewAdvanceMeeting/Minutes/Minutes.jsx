@@ -10,8 +10,7 @@ import {
 } from "../../../../../components/elements";
 import DeleteCommentGeneral from "./deleteCommentModal/DeleteCommentGeneral";
 import { Col, Row } from "react-bootstrap";
-import ReactQuill, { Quill } from "react-quill";
-import { useDefaultEditorFormats } from "../../../../../commen/functions/quillDefaults";
+import RichTextEditor from "../../../../../components/elements/RichTextEditor/RichTextEditor";
 import { useRef } from "react";
 import { Tooltip, Upload } from "antd";
 import featherupload from "../../../../../assets/images/featherupload.svg";
@@ -91,9 +90,6 @@ const Minutes = () => {
   let currentLanguage = localStorage.getItem("i18nextLng");
   let currentDate = getCurrentDateTimeUTC();
   let currentDateOnly = currentDate.slice(0, 8);
-  const editorRef = useRef(null);
-  // Word-like default font for typed text (see quillDefaults.js)
-  const setEditorRef = useDefaultEditorFormats(editorRef, { size: null });
   const { Dragger } = Upload;
 
   let isAgenda = false;
@@ -153,30 +149,6 @@ const Minutes = () => {
   });
 
   let isMinutePublished = localStorage.getItem("isMinutePublished");
-
-  var Size = Quill.import("attributors/style/size");
-  Size.whitelist = ["14px", "16px", "18px"];
-  Quill.register(Size, true);
-  var FontAttributor = Quill.import("formats/font");
-  var fonts = ["impact", "courier", "comic", "Montserrat"];
-  FontAttributor.whitelist = fonts;
-  Quill.register(FontAttributor, true);
-
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [2, 3, 4, false] }],
-        [{ font: ["impact", "courier", "comic", "Montserrat"] }],
-        ["bold", "italic", "underline", "blockquote"],
-        [{ color: [] }],
-        [{ list: "ordered" }, { list: "bullet" }],
-      ],
-      handlers: {},
-    },
-    clipboard: {
-      matchVisual: true,
-    },
-  };
 
   useEffect(() => {
     // advanceMeetingModalID is copied from Redux into the context by an effect, so when
@@ -279,6 +251,20 @@ const Minutes = () => {
       let fileSizeArr = fileSize; // Assuming fileSize is already defined somewhere
       let sizezero = true;
       let size = true;
+
+      // Total limit: the files already attached plus the new ones (not already
+      // attached by name) may not be more than 5 in all.
+      const newFilesCount = fileList.filter(
+        (fileData) =>
+          !fileAttachments.some(
+            (oldFileData) =>
+              oldFileData.DisplayAttachmentName === fileData.name,
+          ),
+      ).length;
+      if (fileAttachments.length + newFilesCount > 5) {
+        show(t("Not-allowed-more-than-5-files"), "error");
+        return;
+      }
       if (fileList.length > 5) {
         show(t("Not-allowed-more-than-5-files"), "error");
         return;
@@ -410,6 +396,9 @@ const Minutes = () => {
     dispatch(
       GetMinuteReviewStatsForOrganizerByMeetingId(navigate, t, Data2, "", {}),
     );
+    // Coming back from the Agenda-wise tab: start with an empty General editor
+    // (text typed earlier, edit mode and attached files would otherwise linger).
+    if (!general) handleResetBtnFunc();
     setAgenda(false);
     setGeneral(true);
   };
@@ -445,7 +434,8 @@ const Minutes = () => {
     let newFolder = [];
     let newfile = [];
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -456,10 +446,7 @@ const Minutes = () => {
             newfile,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
 
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, newfile, folderID, newFolder),
@@ -627,7 +614,8 @@ const Minutes = () => {
     let fileObj = [];
 
     if (Object.keys(fileForSend).length > 0) {
-      const uploadPromises = fileForSend.map(async (newData) => {
+      // Upload one by one: sending all requests together made some of them fail intermittently.
+      for (const newData of fileForSend) {
         await dispatch(
           uploadDocumentsMeetingMinutesApi(
             navigate,
@@ -637,10 +625,7 @@ const Minutes = () => {
             fileObj,
           ),
         );
-      });
-
-      // Wait for all promises to resolve
-      await Promise.all(uploadPromises);
+      }
       await dispatch(
         saveFilesMeetingMinutesApi(navigate, t, fileObj, folderID, newfile),
       );
@@ -1079,7 +1064,6 @@ const Minutes = () => {
         t,
         Data,
         "",
-
         { setShowRevisionHistory },
       ),
     );
@@ -1840,21 +1824,17 @@ const Minutes = () => {
                         sm={12}
                         xs={12}
                         className={styles["Arabic_font_Applied"]}>
-                        <ReactQuill
-                          ref={setEditorRef}
-                          theme='snow'
+                        <RichTextEditor
+                          key={currentLanguage}
                           value={addNoteFields.Description.value || ""}
-                          placeholder={t("Minutes-details")}
-                          onChange={onTextChange}
-                          modules={modules}
+                          placeholder={t("Minutes-text")}
+                          onChange={(html) => onTextChange(html, { ops: [] }, "user")}
                           className={styles["quill-height-addNote"]}
-                          style={{
-                            direction: currentLanguage === "ar" ? "rtl" : "ltr",
-                          }}
+                          direction={currentLanguage === "ar" ? "rtl" : "ltr"}
                         />
                       </Col>
                     </Row>
-                    <Row className='mt-5'>
+                    <Row className='mt-2'>
                       <Col>
                         <p
                           className={
@@ -1868,7 +1848,7 @@ const Minutes = () => {
                       </Col>
                     </Row>
                     {/* Button For Saving the The Minutes  */}
-                    <Row className='mt-0'>
+                    <Row >
                       <Col
                         lg={12}
                         md={6}
@@ -2492,7 +2472,7 @@ const Minutes = () => {
             md={12}
             sm={12}
             className='d-flex justify-content-end gap-2'>
-            {editorRole.isPrimaryOrganizer === true ? (
+            {editorRole?.isPrimaryOrganizer === true ? (
               <Button
                 text={t("Invite-to-collaborate")}
                 className={styles["Invite_Button"]}

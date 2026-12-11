@@ -1520,7 +1520,7 @@
   "End-for-all": "انهاء للجميع",
   "End-for-me": "انهاء لأجلي",
   "Publish-the-meeting": "نشر الاجتماع",
-  "Delete-meeting": "حذف الاجتماع؟",
+  "Delete-meeting": "حذف الاجتماع",
   "Schedule-proposed-meetings": "جدولة الاجتماعات المقترحة",
   "Create-another-minute-in-this-agenda": "قم بإنشاء دقيقة أخرى في جدول الأعمال هذا",
   "Create-another-minute-in-this-subagenda": "قم بإنشاء دقيقة أخرى في جدول الأعمال الفرعي هذا",
@@ -2999,5 +2999,5 @@
   "Thursday": "الخميس",
   "Friday": "الجمعة",
   "Saturday": "السبت",
-  "Sunday": "الأحد"
+  "Minutes-text": "نص المحضر"
 }

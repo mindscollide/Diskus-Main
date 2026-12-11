@@ -337,7 +337,7 @@ export const router = createBrowserRouter(
             }
           />
           <Route
-            path='viewSignDocument'
+            path='viewDocument'
             element={
               <RouteWrapperUser name='signatureviewer'>
                 <RouteBoundary>

@@ -195,7 +195,7 @@ const ReviewSignature = () => {
     } else {
       let reponseData = JSON.stringify(record.fileID);
       window.open(
-        `/Diskus/viewSignDocument?documentID=${encodeURIComponent(
+        `/Diskus/viewDocument?documentID=${encodeURIComponent(
           reponseData,
         )}`,
         "_blank",

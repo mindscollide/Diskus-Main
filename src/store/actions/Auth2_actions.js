@@ -1927,6 +1927,10 @@ const createPasswordAction = (value, navigate, t) => {
         case USERSPASSWORDCREATION.CREATION_05:
           //Password Created and this is an admin user
           if (response.data.responseResult.hasAdminRights) {
+                   mqttConnection(
+            response.data.responseResult.authToken.userID,
+            dispatch,
+          );
             if (response.data.responseResult.authToken.isFirstLogIn) {
               localStorage.removeItem("SignupFlowPageRoute");
               navigate("/onboard");
