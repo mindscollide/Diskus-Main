@@ -2485,6 +2485,8 @@
   "Call-initiated-successfully": "تم بدء المكالمة بنجاح",
   "Presenter-view-started": "تم تشغيل عرض المُقدِّم",
   "Presentation-started-by": "بدأ [Presenter Name] العرض التقديمي",
+  "The-presentation-has-ended": "انتهى العرض التقديمي",
+  "The-presenter-has-ended-the-presentation": "أنهى المقدّم العرض التقديمي.",
   "Removed-by-presenter":"تم طردك من قبل المذيع",
   "VIDEO_RECORDING_ONETO_ONE_RECEIVED": "أصبح تسجيل فيديو المكالمة مع [Participant Name] متاحًا الآن",
   "VIDEO_RECORDING_GROUP_RECEIVED": "أصبح تسجيل فيديو المكالمة الجماعية مع [Participant Name] وآخرين متاحًا الآن",

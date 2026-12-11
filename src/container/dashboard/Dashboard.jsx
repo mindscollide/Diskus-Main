@@ -10,6 +10,7 @@ import {
   getWaitingRoomState,
 } from "../../commen/functions/waitingRoom";
 import { Sidebar, Talk } from "../../components/layout";
+import PresentationEnded from "../../components/layout/talk/PresentationEnded/PresentationEnded";
 import CancelButtonModal from "@/container/meeting/commonComponents/closeMeetingTab/CancelModal";
 import {
   Button,
@@ -504,6 +505,8 @@ const Dashboard = () => {
   const reduxStore = useStore();
   // MEETING_PRESENTATION_STOPPED already handled, by "meetingID|dateTime" -> time: a duplicate delivery must not run the stop cleanup twice
   const handledPresentationStopsRef = useRef(new Map());
+  // "Presentation has ended" screen, only for participants who were inside the presentation
+  const [showPresentationEnded, setShowPresentationEnded] = useState(false);
 
   // Update ref whenever presenterViewJoinFlag changes
   useEffect(() => {
@@ -2403,6 +2406,19 @@ const Dashboard = () => {
                 // addition alongside it, purely for whoever was still in the
                 // presentation WAITING ROOM (not yet admitted) — the toast
                 // below is for that group.
+                // Read before stopPresenterView resets the flags: a non-presenter who did NOT come from meeting video sees the ended screen
+                const stopLive = reduxStore.getState().videoFeatureReducer;
+                if (
+                  sessionStorage.getItem("alreadyInMeetingVideo") !== "true" &&
+                  stopLive?.presenterViewFlag &&
+                  !stopLive?.presenterViewHostFlag &&
+                  Number(data.payload?.presenterID) !==
+                    Number(localStorage.getItem("userID")) &&
+                  String(localStorage.getItem("currentMeetingID")) ===
+                    stopMeetingID
+                ) {
+                  setShowPresentationEnded(true);
+                }
                 stopPresenterView(data.payload);
                 dispatch(presentationStoppedMqtt(data.payload));
                 // This presentation's room is no longer joinable.
@@ -6188,6 +6204,9 @@ const Dashboard = () => {
               )}
             </Content>
           </Layout>
+          {showPresentationEnded && (
+            <PresentationEnded onClose={() => setShowPresentationEnded(false)} />
+          )}
           {notificationID !== 0 && (
             <NotificationBar
               iconName={
