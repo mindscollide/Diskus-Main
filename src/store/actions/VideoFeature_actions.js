@@ -25,7 +25,11 @@ import * as actions from "../action_types";
 import { RefreshToken } from "./Auth_action";
 import { LeaveMeetingVideo } from "./NewMeetingActions";
 import { VideoCallResponse } from "./VideoMain_actions";
-import { hideUnhideSelfMainApi, muteUnMuteSelfMainApi } from "./Guest_Video";
+import {
+  hideUnhideSelfMainApi,
+  muteUnMuteSelfMainApi,
+  raiseUnRaisedHandMainApi,
+} from "./Guest_Video";
 import { Store } from "emoji-mart";
 import store from "../store";
 import axiosInstance from "../../commen/functions/axiosInstance";
@@ -2048,6 +2052,18 @@ const stopPresenterViewMainApi = (
                   );
 
                   if (!leavePresenterOrJoinOtherCallData) {
+                    // Back in meeting video: lower the presenter's hand only if one is up (raised during the presentation)
+                    if (localStorage.getItem("handStatus") === "true") {
+                      dispatch(
+                        raiseUnRaisedHandMainApi(navigate, t, {
+                          RoomID: String(data.RoomID),
+                          UID: String(
+                            isMeetingVideoHostCheck ? isGuid : participantUID,
+                          ),
+                          IsHandRaised: false,
+                        }),
+                      );
+                    }
                     if (!isNonPresenterScreenShare) {
                       let dataAudio = {
                         RoomID: String(data.RoomID),

@@ -359,6 +359,8 @@ const GuestVideoHeader = ({
       // Re-render so values read from sessionStorage (share-screen lock) are fresh
       setMediaTick((n) => n + 1);
     };
+    // The icons are the guest's real mic/camera (toggles and host actions never update redux); true = muted / camera hidden
+    mediaApplierRef.current.read = () => ({ muted: micOn, hidden: isVideoOn });
   }
   useEffect(
     () => () => {
