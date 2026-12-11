@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { isVideoIconStateStuck } from "@/commen/functions/videoIconState";
+import { savePreMediaState } from "@/commen/functions/presentationMediaState";
+import store from "@/store/store";
 import styles from "./Agenda.module.css";
 import { useNavigate } from "react-router-dom";
 import { Col, Row, Container } from "react-bootstrap";
@@ -1046,6 +1048,12 @@ const onClickVideoIconOpenVideo = () => {
         dispatch(closeWaitingParticipantVideoStream(true));
       } else {
         console.log("maximizeParticipantVideoFlag");
+        // Remember this presenter's mic/camera before presenting forces mic on / camera off; restored when the presentation stops
+        const preMediaLive = store.getState().videoFeatureReducer;
+        savePreMediaState(
+          preMediaLive?.audioControlHost,
+          preMediaLive?.videoControlHost,
+        );
         localStorage.setItem("acceptedRoomID", RoomID);
         await sessionStorage.setItem("alreadyInMeetingVideo", true);
         await sessionStorage.setItem(
