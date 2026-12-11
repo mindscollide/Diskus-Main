@@ -392,9 +392,7 @@ const ViewComplianceDetails = () => {
     }
 
     // Status changed to Cancel
-
-    // now cancel status will be 8 
-    if (event.value === 8) {
+    if (event.value === 9) {
       if (complianceDetailsState.status.value === 9) {
         // setTempSelectedComplianceStatus(event);
         // setComplianceOnHoldModal(true);
