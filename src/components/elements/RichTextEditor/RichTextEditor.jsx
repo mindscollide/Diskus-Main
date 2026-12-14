@@ -169,6 +169,42 @@ const keepParagraphGap = (html) => {
   return doc.body.innerHTML;
 };
 
+// Pasted text keeps the font of the page it was copied from, which is none of the
+// editor's fonts, so it came out in another font than the one in use (only the very
+// first paste into an empty editor got the chosen font). Give text without its own
+// editor font (ql-font-*) the font in use at the cursor.
+const withEditorFont = (html, font) => {
+  if (!font || /ql-font-/.test(html)) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const fontClass = `ql-font-${font}`;
+  // Every text gets the font on ALL the <span>s around it (or on a new <span> when it
+  // has none): nested spans each become a text-style mark and the inner one replaces
+  // the outer one, so a font set only on the outer span would be lost.
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    if ((walker.currentNode.nodeValue || "").trim()) {
+      textNodes.push(walker.currentNode);
+    }
+  }
+  textNodes.forEach((node) => {
+    let spanCount = 0;
+    for (let el = node.parentElement; el && el !== doc.body; el = el.parentElement) {
+      if (el.tagName === "SPAN") {
+        el.classList.add(fontClass);
+        spanCount += 1;
+      }
+    }
+    if (!spanCount) {
+      const span = doc.createElement("span");
+      span.className = fontClass;
+      node.replaceWith(span);
+      span.appendChild(node);
+    }
+  });
+  return doc.body.innerHTML;
+};
+
 // TipTap prints a blank paragraph as <p></p>; keep Quill's <p><br></p> so it still
 // shows as a line everywhere the HTML is displayed.
 const toStoredHtml = (editor) =>
@@ -220,7 +256,16 @@ const RichTextEditor = forwardRef(function RichTextEditor(
     ],
     content: value || "",
     editorProps: {
-      transformPastedHTML: keepParagraphGap,
+      transformPastedHTML: (html, view) => {
+        const { selection, storedMarks } = view.state;
+        const marks = storedMarks || selection.$from.marks();
+        const cursorFont = marks.find((m) => m.type.name === "textStyle")?.attrs
+          ?.quillFont;
+        return withEditorFont(
+          keepParagraphGap(html),
+          cursorFont || lastFont.current,
+        );
+      },
       handleTextInput: (view, from, to) => {
         const pending = pendingStored.current;
         pendingStored.current = null;
