@@ -20,6 +20,7 @@ import {
   processXmlForReadOnly,
   processXmlToHideFields,
   readOnlyFreetextElements,
+  linkSignaturesToWidgets,
 } from "../pendingSignature/pendingSIgnatureFunctions";
 import useSnackbar from "../../../../components/elements/snack_bar/useSnackbar";
 import { useApryseDocument } from "../../../../context/DocumentContext";
@@ -639,6 +640,7 @@ const ViewSignatureDocument = () => {
                 pdfDoc,
               );
               await annotationManager.importAnnotations(cleanedXFDF);
+              linkSignaturesToWidgets(annotationManager);
 
               // Lock every annotation object.
               //

@@ -34,6 +34,7 @@ import {
   revertProcessXmlToHideFields,
   revertReadOnlyFreetextElements,
   sanitizeXFDF,
+  linkSignaturesToWidgets,
 } from "./pendingSIgnatureFunctions";
 import useSnackbar from "../../../../components/elements/snack_bar/useSnackbar";
 import { generateBase64FromBlob } from "../../../../commen/functions/generateBase64FromBlob";
@@ -1794,6 +1795,7 @@ const PendingSignatureViewer = () => {
                 userAnnotationsRef.current,
               );
               await annotationManager.importAnnotations(cleanedXFDF);
+              linkSignaturesToWidgets(annotationManager);
 
               const currentUserID = getCurrentUserID();
 
