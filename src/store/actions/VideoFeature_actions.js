@@ -26,7 +26,12 @@ import * as actions from "../action_types";
 import { RefreshToken } from "./Auth_action";
 import { LeaveMeetingVideo } from "./NewMeetingActions";
 import { VideoCallResponse } from "./VideoMain_actions";
-import { hideUnhideSelfMainApi, muteUnMuteSelfMainApi } from "./Guest_Video";
+import {
+  hideUnhideSelfMainApi,
+  muteUnMuteSelfMainApi,
+  raiseUnRaisedHandMainApi,
+} from "./Guest_Video";
+import { takePreMediaState } from "../../commen/functions/presentationMediaState";
 import { Store } from "emoji-mart";
 import store from "../store";
 import axiosInstance from "../../commen/functions/axiosInstance";
@@ -2050,10 +2055,28 @@ const stopPresenterViewMainApi = (
                   );
 
                   if (!leavePresenterOrJoinOtherCallData) {
+                    // Back in meeting video: lower the presenter's hand only if one is up (raised during the presentation)
+                    if (localStorage.getItem("handStatus") === "true") {
+                      dispatch(
+                        raiseUnRaisedHandMainApi(navigate, t, {
+                          RoomID: String(data.RoomID),
+                          UID: String(
+                            isMeetingVideoHostCheck ? isGuid : participantUID,
+                          ),
+                          IsHandRaised: false,
+                        }),
+                      );
+                    }
                     if (!isNonPresenterScreenShare) {
+                      // Back to the mic/camera the presenter had before presenting (old default: mic on, camera off if nothing was saved)
+                      const preMedia = takePreMediaState();
+                      const restoreMuted = preMedia ? preMedia.muted : false;
+                      const restoreHidden = preMedia ? preMedia.hidden : true;
+                      dispatch(setAudioControlHost(restoreMuted));
+                      dispatch(setVideoControlHost(restoreHidden));
                       let dataAudio = {
                         RoomID: String(data.RoomID),
-                        IsMuted: false, // Ensuring it's a boolean
+                        IsMuted: restoreMuted, // Ensuring it's a boolean
                         UID: String(
                           isMeetingVideoHostCheck ? isGuid : participantUID,
                         ),
@@ -2065,7 +2088,7 @@ const stopPresenterViewMainApi = (
                       );
                       let dataVideo = {
                         RoomID: String(data.RoomID),
-                        HideVideo: true, // Ensuring it's a boolean
+                        HideVideo: restoreHidden, // Ensuring it's a boolean
                         UID: String(
                           isMeetingVideoHostCheck ? isGuid : participantUID,
                         ),
@@ -2260,16 +2283,21 @@ const stopPresenterViewMainApiTest = (
               const isGuid = localStorage.getItem("isGuid");
               const participantUID = localStorage.getItem("participantUID");
 
+              // Back to the mic/camera the presenter had before presenting (old default: mic on, camera off if nothing was saved)
+              const preMedia = takePreMediaState();
+              const restoreMuted = preMedia ? preMedia.muted : false;
+              const restoreHidden = preMedia ? preMedia.hidden : true;
+
               const dataAudio = {
                 RoomID: String(data.RoomID),
-                IsMuted: false,
+                IsMuted: restoreMuted,
                 UID: String(isMeetingVideoHostCheck ? isGuid : participantUID),
                 MeetingID: data.MeetingID,
               };
 
               const dataVideo = {
                 RoomID: String(data.RoomID),
-                HideVideo: true,
+                HideVideo: restoreHidden,
                 UID: String(isMeetingVideoHostCheck ? isGuid : participantUID),
                 MeetingID: Number(data.MeetingID),
               };
@@ -2277,8 +2305,8 @@ const stopPresenterViewMainApiTest = (
               dispatch(muteUnMuteSelfMainApi(navigate, t, dataAudio, 1));
               dispatch(hideUnhideSelfMainApi(navigate, t, dataVideo, 1));
 
-              dispatch(setVideoControlHost(true));
-              dispatch(setAudioControlHost(false));
+              dispatch(setVideoControlHost(restoreHidden));
+              dispatch(setAudioControlHost(restoreMuted));
               dispatch(maximizeVideoPanelFlag(true));
               dispatch(normalizeVideoPanelFlag(false));
               dispatch(minimizeVideoPanelFlag(false));

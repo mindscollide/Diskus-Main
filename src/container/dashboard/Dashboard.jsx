@@ -10,6 +10,11 @@ import {
   getWaitingRoomState,
 } from "../../commen/functions/waitingRoom";
 import { Sidebar, Talk } from "../../components/layout";
+import {
+  savePreMediaState,
+  takePreMediaState,
+} from "../../commen/functions/presentationMediaState";
+import PresentationEnded from "../../components/layout/talk/PresentationEnded/PresentationEnded";
 import CancelButtonModal from "@/container/meeting/commonComponents/closeMeetingTab/CancelModal";
 import {
   Button,
@@ -506,6 +511,8 @@ const Dashboard = () => {
   const reduxStore = useStore();
   // MEETING_PRESENTATION_STOPPED already handled, by "meetingID|dateTime" -> time: a duplicate delivery must not run the stop cleanup twice
   const handledPresentationStopsRef = useRef(new Map());
+  // "Presentation has ended" screen, only for participants who were inside the presentation
+  const [showPresentationEnded, setShowPresentationEnded] = useState(false);
 
   // Update ref whenever presenterViewJoinFlag changes
   useEffect(() => {
@@ -753,6 +760,14 @@ const Dashboard = () => {
             dispatch(LeaveMeetingVideo(Data, navigate, t, 2, data));
           } else {
             console.log("mqtt mqmqmqmqmqmq");
+            // Remember mic/camera as they are now (before the presentation forces both off); the panel's mute effect has not run yet
+            const preMediaLive = reduxStore.getState().videoFeatureReducer;
+            if (!preMediaLive?.presenterViewFlag) {
+              savePreMediaState(
+                preMediaLive?.audioControlHost,
+                preMediaLive?.videoControlHost,
+              );
+            }
             dispatch(stopScreenShareOnPresenterStarting(true));
             // CR(0012249): in meeting video -> no waiting room; tell the
             // backend via JoinPresenterView with the room this presentation
@@ -927,13 +942,17 @@ const Dashboard = () => {
             if (alreadyInMeetingVideo && joinedPresenterView) {
               console.log("mqtt mqmqmqmqmqmq");
               sessionStorage.removeItem("alreadyInMeetingVideo");
-              dispatch(setAudioControlHost(false));
+              // Back to the mic/camera this user had before the presentation (old default: mic on, camera off if nothing was saved)
+              const preMedia = takePreMediaState();
+              const restoreMuted = preMedia ? preMedia.muted : false;
+              const restoreHidden = preMedia ? preMedia.hidden : true;
+              dispatch(setAudioControlHost(restoreMuted));
 
               let dataAudio = {
                 RoomID: String(
                   isMeetingVideoHostCheck ? newRoomId : participantRoomId,
                 ),
-                IsMuted: false, // Ensuring it's a boolean
+                IsMuted: restoreMuted, // Ensuring it's a boolean
                 UID: String(isMeetingVideoHostCheck ? isGuid : participantUID),
                 MeetingID: payload?.meetingID,
               };
@@ -944,7 +963,7 @@ const Dashboard = () => {
                 RoomID: String(
                   isMeetingVideoHostCheck ? newRoomId : participantRoomId,
                 ),
-                HideVideo: true, // Ensuring it's a boolean
+                HideVideo: restoreHidden, // Ensuring it's a boolean
                 UID: String(isMeetingVideoHostCheck ? isGuid : participantUID),
                 MeetingID: Number(payload?.meetingID),
               };
@@ -960,13 +979,16 @@ const Dashboard = () => {
                 IsHandRaised: false,
               };
 
-              localStorage.setItem("isWebCamEnabled", true);
-              localStorage.setItem("isMicEnabled", false);
+              localStorage.setItem("isWebCamEnabled", restoreHidden);
+              localStorage.setItem("isMicEnabled", restoreMuted);
               localStorage.setItem("isMeetingVideo", true);
 
-              await dispatch(raiseUnRaisedHandMainApi(navigate, t, data));
+              // Lower the hand only if one is up (raised during the presentation); handStatus is the last RaiseUnRaiseHand result
+              if (localStorage.getItem("handStatus") === "true") {
+                await dispatch(raiseUnRaisedHandMainApi(navigate, t, data));
+              }
               console.log("videoHideUnHideForHost");
-              dispatch(setVideoControlHost(true));
+              dispatch(setVideoControlHost(restoreHidden));
               dispatch(participantVideoButtonState(true));
               await dispatch(presenterViewGlobalState(0, false, false, false));
               dispatch(maximizeVideoPanelFlag(true));
@@ -2409,6 +2431,19 @@ const Dashboard = () => {
                 // addition alongside it, purely for whoever was still in the
                 // presentation WAITING ROOM (not yet admitted) — the toast
                 // below is for that group.
+                // Read before stopPresenterView resets the flags: a non-presenter who did NOT come from meeting video sees the ended screen
+                const stopLive = reduxStore.getState().videoFeatureReducer;
+                if (
+                  sessionStorage.getItem("alreadyInMeetingVideo") !== "true" &&
+                  stopLive?.presenterViewFlag &&
+                  !stopLive?.presenterViewHostFlag &&
+                  Number(data.payload?.presenterID) !==
+                    Number(localStorage.getItem("userID")) &&
+                  String(localStorage.getItem("currentMeetingID")) ===
+                    stopMeetingID
+                ) {
+                  setShowPresentationEnded(true);
+                }
                 stopPresenterView(data.payload);
                 dispatch(presentationStoppedMqtt(data.payload));
                 // This presentation's room is no longer joinable.
@@ -6206,6 +6241,9 @@ const Dashboard = () => {
               )}
             </Content>
           </Layout>
+          {showPresentationEnded && (
+            <PresentationEnded onClose={() => setShowPresentationEnded(false)} />
+          )}
           {notificationID !== 0 && (
             <NotificationBar
               iconName={

@@ -58,6 +58,11 @@ import GuestRemoveByHost from "../GuestRemoveByHost/GuestRemoveByHost";
 import VideoCallNotStarteded from "../VIdeoCallNotStarted";
 import VideoCallNotPublishedYet from "../VIdeoCallNotPublishYet";
 import GuestPresentationEnded from "../GuestPresentationEnded/GuestPresentationEnded";
+import store from "../../../../../store/store";
+import {
+  savePreMediaState,
+  takePreMediaState,
+} from "../../../../../commen/functions/presentationMediaState";
 
 /**
  * @component GuestVideoCall
@@ -379,6 +384,14 @@ const GuestVideoCall = () => {
             } else {
               const presentationRoomId = String(data.payload.roomID);
               presentationAutoJoinRef.current = true;
+              // Remember the guest's mic/camera before the presentation forces both off (read live: this handler's closure can be stale)
+              // The header's icons hold the real state; redux only has the lobby choice (in-call toggles never update it)
+              const preGuestMedia = store.getState().GuestVideoReducer;
+              const headerMedia = mediaApplierRef.current?.read?.();
+              savePreMediaState(
+                headerMedia ? headerMedia.muted : preGuestMedia?.voiceControle,
+                headerMedia ? headerMedia.hidden : preGuestMedia?.videoCameraGuest,
+              );
               dispatch(
                 joinPresenterViewGuestMainApi(
                   {
@@ -427,6 +440,7 @@ const GuestVideoCall = () => {
                   () => {
                     // Stay in the meeting video if the join failed
                     presentationAutoJoinRef.current = false;
+                    takePreMediaState();
                   },
                 ),
               );
@@ -466,9 +480,13 @@ const GuestVideoCall = () => {
               sessionStorage.removeItem("guestInPresentation");
               sessionStorage.removeItem("guestPresentationFromVideo");
               sessionStorage.setItem("roomId", meetingRoomId);
-              // Flags are set before anything else so a reload (if needed) starts with the mic on and the camera off
-              dispatch(setVoiceControleGuest(false));
-              dispatch(setVideoCameraGuest(true));
+              // Back to the mic/camera the guest had before the presentation (old default: mic on, camera off if nothing was saved)
+              const preMedia = takePreMediaState();
+              const restoreMuted = preMedia ? preMedia.muted : false;
+              const restoreHidden = preMedia ? preMedia.hidden : true;
+              // Flags are set before anything else so a reload (if needed) starts with the restored mic and camera
+              dispatch(setVoiceControleGuest(restoreMuted));
+              dispatch(setVideoCameraGuest(restoreHidden));
               setRoomId(meetingRoomId);
               const keepIframe = isSameVideoSession(
                 videoUrlRef.current,
@@ -501,13 +519,13 @@ const GuestVideoCall = () => {
                   t,
                   {
                     RoomID: meetingRoomId,
-                    HideVideo: true,
+                    HideVideo: restoreHidden,
                     UID: meetingGuestUid,
                     MeetingID: meetingId,
                   },
                   undefined,
                   () => {
-                    if (keepIframe) mediaApplierRef.current?.({ hideCamera: true });
+                    if (keepIframe) mediaApplierRef.current?.({ hideCamera: restoreHidden });
                   },
                 ),
               );
@@ -517,30 +535,33 @@ const GuestVideoCall = () => {
                   t,
                   {
                     RoomID: meetingRoomId,
-                    IsMuted: false,
+                    IsMuted: restoreMuted,
                     UID: meetingGuestUid,
                     MeetingID: meetingId,
                   },
                   undefined,
                   () => {
-                    if (keepIframe) mediaApplierRef.current?.({ mute: false });
+                    if (keepIframe) mediaApplierRef.current?.({ mute: restoreMuted });
                   },
                 ),
               );
-              dispatch(
-                raiseUnRaisedHandMainApi(
-                  navigate,
-                  t,
-                  {
-                    RoomID: meetingRoomId,
-                    UID: meetingGuestUid,
-                    IsHandRaised: false,
-                  },
-                  () => {
-                    if (keepIframe) mediaApplierRef.current?.({ lowerHand: true });
-                  },
-                ),
-              );
+              // Lower the hand only if one is up (raised during the presentation); handStatus is the last RaiseUnRaiseHand result
+              if (localStorage.getItem("handStatus") === "true") {
+                dispatch(
+                  raiseUnRaisedHandMainApi(
+                    navigate,
+                    t,
+                    {
+                      RoomID: meetingRoomId,
+                      UID: meetingGuestUid,
+                      IsHandRaised: false,
+                    },
+                    () => {
+                      if (keepIframe) mediaApplierRef.current?.({ lowerHand: true });
+                    },
+                  ),
+                );
+              }
             } else {
               // The presentation is over, so refresh must not call a leave API
               // A guest who came from the meeting video but cannot return to it leaves it too (screen stays "presentation ended")

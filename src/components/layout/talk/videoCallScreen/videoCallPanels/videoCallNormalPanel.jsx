@@ -1896,6 +1896,32 @@ const VideoPanelNormal = () => {
     }
   }, [audioControl]);
 
+  // Presentation just ended for a user back in meeting video: resend the restored mic/camera, because the effects above stay silent when redux kept the same value
+  const wasInPresentationForMediaRef = useRef(false);
+  useEffect(() => {
+    const justEnded = wasInPresentationForMediaRef.current && !presenterViewFlag;
+    wasInPresentationForMediaRef.current = Boolean(presenterViewFlag);
+    if (!justEnded || localStorage.getItem("isMeetingVideo") !== "true") {
+      return undefined;
+    }
+    // Sent now, and again once the iframe is surely ready; both read the latest values
+    const sendMedia = () => {
+      const target = iframeRef.current;
+      if (!target || target.contentWindow === null) return;
+      target.contentWindow.postMessage(
+        audioControlRef.current === true ? "MicOn" : "MicOff",
+        "*",
+      );
+      target.contentWindow.postMessage(
+        videoControlRef.current === true ? "VidOn" : "VidOff",
+        "*",
+      );
+    };
+    sendMedia();
+    const timer = setTimeout(sendMedia, 1500);
+    return () => clearTimeout(timer);
+  }, [presenterViewFlag]);
+
   useEffect(() => {
     const iframe = iframeRef.current;
     if (iframe && iframe.contentWindow !== null) {
