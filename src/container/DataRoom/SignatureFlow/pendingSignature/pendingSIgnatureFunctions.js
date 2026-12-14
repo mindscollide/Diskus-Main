@@ -625,3 +625,63 @@ export const normalizeMobileSignatureXfdf = (xfdfString) => {
     return xfdfString; // never block the document over a conversion problem
   }
 };
+
+/**
+ * Stop an empty "Sign here" label showing underneath a signature that is there.
+ *
+ * Apryse paints the "Sign here" prompt on a Sig widget until the widget has an
+ * associated signature annotation. A signature imported from XFDF arrives as a
+ * plain ink/stamp annotation lying over the widget, with nothing tying the two
+ * together, so the prompt stays visible through the drawing. Whether it does
+ * depends on how the stored PDF + XFDF came back (it showed on the deployed
+ * build and not locally), so the link is rebuilt here instead of relied upon.
+ *
+ * For every unlinked Sig widget, the ink/stamp annotation on the same page
+ * whose centre falls inside the widget's rect is attached with
+ * setAssociatedSignatureAnnotation and the widget is redrawn. Safe to call more
+ * than once; it never throws.
+ *
+ * @param {object} annotationManager Core.annotationManager
+ */
+export const linkSignaturesToWidgets = (annotationManager) => {
+  try {
+    const all = annotationManager.getAnnotationsList();
+    const widgets = all.filter(
+      (a) =>
+        typeof a.setAssociatedSignatureAnnotation === "function" &&
+        typeof a.getAssociatedSignatureAnnotation === "function",
+    );
+    if (!widgets.length) return;
+
+    const drawings = all.filter(
+      (a) =>
+        typeof a.getField !== "function" &&
+        ["ink", "stamp"].includes(String(a.elementName).toLowerCase()),
+    );
+    if (!drawings.length) return;
+
+    widgets.forEach((widget) => {
+      try {
+        if (widget.getAssociatedSignatureAnnotation()) return;
+        const match = drawings.find((d) => {
+          if (d.PageNumber !== widget.PageNumber) return false;
+          const cx = d.X + d.Width / 2;
+          const cy = d.Y + d.Height / 2;
+          return (
+            cx >= widget.X &&
+            cx <= widget.X + widget.Width &&
+            cy >= widget.Y &&
+            cy <= widget.Y + widget.Height
+          );
+        });
+        if (!match) return;
+        widget.setAssociatedSignatureAnnotation(match);
+        annotationManager.redrawAnnotation(widget);
+      } catch {
+        /* one widget failing must not stop the rest */
+      }
+    });
+  } catch {
+    /* never block the document over a cosmetic fix */
+  }
+};
