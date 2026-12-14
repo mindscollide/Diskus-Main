@@ -363,8 +363,7 @@ const Groups = () => {
       ["groups_meetingStr_action", "meetingDetails"],
       ["groups_meetingUpd_action", "meetingDetails"],
       ["groups_mtAgUpdate", "agendaViewer"],
-      // minutes links (submitted for review / published): meeting + Minutes tab
-      ["groups_reviewSubmittedMinutesLink", "minutes"],
+      // published minutes link: meeting + Minutes tab
       ["groups_viewPublishMinutesLink", "minutes"],
     ];
     const [linkKey, linkTab] =

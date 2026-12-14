@@ -425,6 +425,22 @@ const PendingApproval = () => {
       dispatch(validateEncryptedMinutesReviewerApi(Data, navigate, t));
     }
   }, [reviewMinutesLink]);
+
+  // "minutes submitted for review" email link (MRSP): opens here, on the Minutes page
+  useEffect(() => {
+    const submittedLink = localStorage.getItem("reviewSubmittedMinutesLink");
+    if (submittedLink !== null) {
+      localStorage.removeItem("reviewSubmittedMinutesLink");
+      dispatch(
+        validateEncryptedMinutesReviewerApi(
+          { EncryptedString: submittedLink },
+          navigate,
+          t,
+        ),
+      );
+    }
+  }, []);
+  
   useEffect(() => {
     if (docSignAction !== null || docSignedAction !== null) {
       setReviewMinutesActive(false); // Set Review Minutes button to inactive

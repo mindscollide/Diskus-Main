@@ -14,6 +14,7 @@ import {
   startPresenterView,
   stopPresenterView,
 } from "../../commen/apis/Api_config";
+import { keepActiveSessionAlive } from "../../commen/functions/utils";
 import {
   buildWaitingRoomLeaveRequest,
   clearWaitingRoomState,
@@ -707,6 +708,7 @@ const getParticipantMeetingJoinMainApi = (
               localStorage.setItem("CallType", 2);
               localStorage.setItem("isMeeting", true);
               sessionStorage.setItem("isMeeting", true);
+              keepActiveSessionAlive();
               localStorage.setItem("isMeetingVideo", true);
               sessionStorage.setItem("alreadyInMeetingVideo", true);
               let Data = { RoomID: response.data.responseResult.roomID };

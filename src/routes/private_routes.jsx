@@ -450,7 +450,8 @@ const PrivateRoutes = () => {
       }
 
       if (
-        currentUrl.toLowerCase().includes("/DisKus/Meeting?MRSP=".toLowerCase())
+        currentUrl.toLowerCase().includes("/DisKus/Meeting?MRSP=".toLowerCase()) ||
+        currentUrl.toLowerCase().includes("/DisKus/Minutes?MRSP=".toLowerCase())
       ) {
         let getValue = getActionValue(currentUrl, "MRSP=");
         localStorage.setItem("reviewSubmittedMinutesLink", getValue);

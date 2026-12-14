@@ -3035,12 +3035,12 @@ export const handleNavigation = (
       "groups_meetingStr_action",
     );
     const groups_UserMeetPropoDatPoll = localStorage.getItem("groups_UserMeetPropoDatPoll")
-    const committee_minutesLink =
-      localStorage.getItem("committee_reviewSubmittedMinutesLink") ||
-      localStorage.getItem("committee_viewPublishMinutesLink");
-    const groups_minutesLink =
-      localStorage.getItem("groups_reviewSubmittedMinutesLink") ||
-      localStorage.getItem("groups_viewPublishMinutesLink");
+    const committee_minutesLink = localStorage.getItem(
+      "committee_viewPublishMinutesLink",
+    );
+    const groups_minutesLink = localStorage.getItem(
+      "groups_viewPublishMinutesLink",
+    );
     const committee_mtAgUpdate = localStorage.getItem("committee_mtAgUpdate");
     const groups_mtAgUpdate = localStorage.getItem("groups_mtAgUpdate");
     if (isFirstLogin) {
@@ -3079,7 +3079,6 @@ export const handleNavigation = (
         mtAgUpdate !== null ||
         UserMeetPropoDatPoll !== null ||
         meetingCanc !== null ||
-        reviewSubmittedMinutesLink !== null ||
         viewPublishMinutesLink !== null ||
         viewMeetingLink !== null ||
         viewMeeting_action !== null
@@ -3123,6 +3122,7 @@ export const handleNavigation = (
         navigate("/Diskus/todolist");
       } else if (
         reviewMinutesLink !== null ||
+        reviewSubmittedMinutesLink !== null ||
         docSignAction !== null ||
         docSignedAction !== null
       ) {
@@ -3619,4 +3619,44 @@ export const getTodayYYYYMMDD = () => {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}${mm}${dd}`;
+};
+
+// A call / meeting is running in ANOTHER tab of this browser: localStorage is shared by
+// all tabs, sessionStorage belongs to this tab only, and the tab that owns the call or
+// meeting has marked it there. Used to stop a second tab from joining a meeting.
+//
+// The owner tab refreshes a heartbeat (see keepActiveSessionAlive). If the keys say
+// "active" but the heartbeat stopped (browser crash, tab force-closed) they are stale:
+// they are reset here, so a new tab is not blocked for ever. A missing heartbeat (keys
+// from before this existed) never blocks and is never cleared.
+const ACTIVE_SESSION_HEARTBEAT_KEY = "activeSessionHeartbeat";
+// background tabs run timers only about once a minute, so allow plenty of slack
+const ACTIVE_SESSION_STALE_MS = 3 * 60 * 1000;
+
+const isOwnedByThisTab = () =>
+  sessionStorage.getItem("isMeeting") === "true" ||
+  sessionStorage.getItem("activeCallSessionforOtoandGroup") === "true";
+
+const isCallOrMeetingKeySet = () =>
+  localStorage.getItem("activeCall") === "true" ||
+  localStorage.getItem("isMeeting") === "true";
+
+// called on a timer by the tab that is in the call / meeting
+export const keepActiveSessionAlive = () => {
+  if (isCallOrMeetingKeySet() && isOwnedByThisTab()) {
+    localStorage.setItem(ACTIVE_SESSION_HEARTBEAT_KEY, String(Date.now()));
+  }
+};
+
+export const isCallOrMeetingActiveInAnotherTab = () => {
+  if (!isCallOrMeetingKeySet() || isOwnedByThisTab()) return false;
+  const heartbeat = Number(localStorage.getItem(ACTIVE_SESSION_HEARTBEAT_KEY));
+  if (!heartbeat) return false;
+  if (Date.now() - heartbeat > ACTIVE_SESSION_STALE_MS) {
+    localStorage.setItem("activeCall", false);
+    localStorage.setItem("isMeeting", false);
+    localStorage.removeItem(ACTIVE_SESSION_HEARTBEAT_KEY);
+    return false;
+  }
+  return true;
 };

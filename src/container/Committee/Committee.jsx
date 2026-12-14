@@ -425,8 +425,7 @@ const Committee = () => {
       ["committee_meetingStr_action", "meetingDetails"],
       ["committee_meetingUpd_action", "meetingDetails"],
       ["committee_mtAgUpdate", "agendaViewer"],
-      // minutes links (submitted for review / published): meeting + Minutes tab
-      ["committee_reviewSubmittedMinutesLink", "minutes"],
+      // published minutes link: meeting + Minutes tab
       ["committee_viewPublishMinutesLink", "minutes"],
     ];
     const [linkKey, linkTab] =

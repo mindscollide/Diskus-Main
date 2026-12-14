@@ -181,14 +181,13 @@ const MainMeeting = () => {
   // dropped so they can't hijack a later visit. A started meeting joins
   // straight away, otherwise it opens like a listing click.
   useEffect(() => {
+
     const emailLinks = [
       ["mtAgUpdate", "agenda"],
       ["viewMeetingLink", "meetingDetails"],
       ["meetingStr", "meetingDetails"],
       ["meetingUpd", "meetingDetails"],
       ["viewPublishMinutesLink", "minutes"],
-      // "minutes submitted for review" email (/Meeting?MRSP=): same meeting + Minutes tab
-      ["reviewSubmittedMinutesLink", "minutes"],
     ];
     const [linkKey, linkTab] =
       emailLinks.find(([key]) => localStorage.getItem(key)) || [];

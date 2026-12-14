@@ -107,6 +107,8 @@ import {
   getHomeRoute,
   handleMeetingNavigation,
   handleNavigationforParticipantVideoFlow,
+  isCallOrMeetingActiveInAnotherTab,
+  keepActiveSessionAlive,
   isFunction,
 } from "../../commen/functions/utils";
 import { webnotificationGlobalFlag } from "./UpdateUserNotificationSetting";
@@ -1481,6 +1483,7 @@ const FetchMeetingURLApi = (
               }
               localStorage.setItem("isMeeting", true);
               sessionStorage.setItem("isMeeting", true);
+              keepActiveSessionAlive();
               localStorage.setItem("CallType", 2);
 
               localStorage.setItem("callTypeID", 2);
@@ -7198,6 +7201,11 @@ const JoinCurrentMeeting = (
   NotificationCheckQuickMeet,
 ) => {
   return async (dispatch) => {
+    // already in a meeting / call in another tab: show "you are already in a meeting"
+    if (isCallOrMeetingActiveInAnotherTab()) {
+      navigate("/AlreadyInGroupAndOtoCall");
+      return;
+    }
     await dispatch(joinMeetingInit());
     let form = new FormData();
     form.append("RequestMethod", joinMeeting.RequestMethod);
@@ -7233,6 +7241,7 @@ const JoinCurrentMeeting = (
               dispatch(videoIconOrButtonState(false));
               localStorage.setItem("isMeeting", true);
               sessionStorage.setItem("isMeeting", true);
+              keepActiveSessionAlive();
               localStorage.setItem("videoCallURL", Data.VideoCallURL);
               localStorage.setItem(
                 "AdvanceMeetingOpen",

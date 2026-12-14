@@ -223,6 +223,8 @@ import {
   checkFeatureIDAvailability,
   getLocalStorageItemNonActiveCheck,
   getMeetingValues,
+  isCallOrMeetingActiveInAnotherTab,
+  keepActiveSessionAlive,
 } from "../../commen/functions/utils";
 import { Col, Row } from "react-bootstrap";
 import InternetConnectivityModal from "../pages/UserMangement/ModalsUserManagement/InternetConnectivityModal/InternetConnectivityModal";
@@ -1842,6 +1844,7 @@ const Dashboard = () => {
                   dispatch(makeHostNow(meetingHost));
                   localStorage.setItem("isMeeting", true);
                   sessionStorage.setItem("isMeeting", true);
+                  keepActiveSessionAlive();
                   localStorage.setItem("isMeetingVideo", false);
                   localStorage.removeItem("refinedVideoUrl");
                   localStorage.setItem("refinedVideoGiven", false);
@@ -2013,6 +2016,7 @@ const Dashboard = () => {
               // localStorage.setItem("CallType", 2);
               localStorage.setItem("isMeeting", true);
               sessionStorage.setItem("isMeeting", true);
+              keepActiveSessionAlive();
 
               // localStorage.setItem("activeCall", true);
               //     sessionStorage.setItem("activeCallSessionforOtoandGroup", true)
@@ -6144,10 +6148,22 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (activeCallLocalStorage && !activeCallsessionStorage) {
+    if (
+      activeCallLocalStorage &&
+      !activeCallsessionStorage &&
+      isCallOrMeetingActiveInAnotherTab()
+    ) {
       navigate("/AlreadyInGroupAndOtoCall");
     }
   }, [activeCallLocalStorage, activeCallsessionStorage]);
+
+  // the tab that is in a call / meeting keeps a heartbeat so other tabs can tell a
+  // live call from stale keys left behind by a crash
+  useEffect(() => {
+    keepActiveSessionAlive();
+    const timer = setInterval(keepActiveSessionAlive, 10000);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
     <>
