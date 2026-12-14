@@ -4216,6 +4216,7 @@ export const CHANGE_CHECKLIST_STATUS_FAIL = "CHANGE_CHECKLIST_STATUS_FAIL";
 
 export const TASK_STATUS_CHANGED_FOR_USER_MQTT =
   "TASK_STATUS_CHANGED_FOR_USER_MQTT";
+export const CHECKLIST_STATUS_UPDATED_MQTT = "CHECKLIST_STATUS_UPDATED_MQTT";
 
 // ─── Modal Toggles ───────────────────────────────────────────────────────────
 export const TOGGLE_CREATE_EDIT_MEETING_MODAL =

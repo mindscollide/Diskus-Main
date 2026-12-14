@@ -89,6 +89,11 @@ export const ComlianceProvider = ({ children }) => {
         .GetUpcomingDealineComplianceDashboard,
   );
 
+  const checklistStatusUpdatedMqttData = useSelector(
+    (state) =>
+      state.ComplainceSettingReducerReducer.checklistStatusUpdatedMqttData,
+  );
+
   const taskStatusChangedMqttData = useSelector(
     (state) => state.ComplainceSettingReducerReducer.taskStatusChangeUserMqtt,
   );
@@ -775,6 +780,55 @@ export const ComlianceProvider = ({ children }) => {
     }
   }, [complianceCheckListDeletedMqttData]);
 
+  // When CHECKLIST_STATUS_UPDATED Mqtt Coming (another user changed the status)
+  useEffect(() => {
+    if (!checklistStatusUpdatedMqttData) return;
+
+    try {
+      const { checklistID, complianceID, requestData } =
+        checklistStatusUpdatedMqttData;
+      if (!checklistID) return;
+
+      const newStatusId = Number(requestData?.newStatusID);
+      const updatedDueDate = requestData?.updatedDueDate;
+
+      // The payload carries the id only, so resolve the name from the
+      // statuses already known for this checklist, then the standard ones.
+      const knownNames = {
+        1: "In Progress",
+        3: "On Hold",
+        4: "Completed",
+        5: "Cancelled",
+      };
+
+      setAllCheckListByComplianceId((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.map((item) => {
+          if (Number(item.checklistId) !== Number(checklistID)) return item;
+          const fromAllowed = item.complianceCheckListAllowed?.find(
+            (s) => Number(s.statusId) === newStatusId,
+          )?.statusName;
+          return {
+            ...item,
+            status: {
+              statusId: newStatusId,
+              statusName:
+                fromAllowed ||
+                knownNames[newStatusId] ||
+                item.status?.statusName,
+            },
+            // the payload's due date is yyyymmddhhmmss; the list keeps yyyymmdd
+            dueDate: updatedDueDate
+              ? String(updatedDueDate).slice(0, 8)
+              : item.dueDate,
+          };
+        });
+      });
+    } catch (error) {
+      console.error("src/context/ComplianceContext.js:", error);
+    }
+  }, [checklistStatusUpdatedMqttData]);
+
   // WHen COMPLIANCE_UPDATED Mqtt Coming
   useEffect(() => {
     if (!complianceUpdateMqttData) return;
@@ -912,6 +966,10 @@ export const ComlianceProvider = ({ children }) => {
                   ? dueDate.substring(0, 8) // if coming as YYYYMMDDHHMMSS
                   : item.dueDate,
                 complianceStatusId: newStatusId ?? item.complianceStatusId,
+                // the listing column shows the title, not the id
+                complianceStatusTitle:
+                  getAllowedStatuses(newStatusId)?.currentStatus?.label ??
+                  item.complianceStatusTitle,
               }
             : item,
         ),
@@ -1006,6 +1064,36 @@ export const ComlianceProvider = ({ children }) => {
       console.error("src/context/ComplianceContext.js:", error);
     }
   }, [taskStatusChangedMqttData]);
+
+  // Keep the By Me listing in step with the status shown in the View Compliance
+  // modal. The modal refetches the details after a status change; nothing
+  // copied that status back to the list row (its column reads
+  // complianceStatusTitle), and the user who made the change gets no MQTT.
+  useEffect(() => {
+    const status = complianceDetailsState?.status;
+    const id = complianceDetailsState?.complianceId;
+    if (!id || !status?.value || !status?.label) return;
+
+    setComplianceByMeList((prev) => {
+      if (!Array.isArray(prev)) return prev;
+      const row = prev.find((item) => item.complianceId === id);
+      if (
+        !row ||
+        (row.complianceStatusId === status.value &&
+          row.complianceStatusTitle === status.label)
+      )
+        return prev;
+      return prev.map((item) =>
+        item.complianceId === id
+          ? {
+              ...item,
+              complianceStatusId: status.value,
+              complianceStatusTitle: status.label,
+            }
+          : item,
+      );
+    });
+  }, [complianceDetailsState?.status?.value, complianceDetailsState?.complianceId]);
 
   return (
     <ComplianceContext.Provider

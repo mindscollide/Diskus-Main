@@ -291,6 +291,7 @@ import {
   TasksDashboardFormManagerMqtt,
   TasksDashboardForUserMqtt,
   taskStatusChangedUserMqtt,
+  checklistStatusUpdatedMqtt,
   UpcomingDeadlineManagerDashboardMqtt,
   UpcomingDeadlineUserDashboardMqtt,
 } from "../../store/actions/ComplainSettingActions";
@@ -5858,6 +5859,13 @@ const Dashboard = () => {
           "CHECKLIST_DELETED".toLocaleLowerCase()
         ) {
           dispatch(complianceChecklistDeletedMQTT(data.payload));
+        }
+        //COMPLIANCE CHECKLIST STATUS UPDATED MQTT
+        if (
+          data.message?.toLowerCase() ===
+          "CHECKLIST_STATUS_UPDATED".toLowerCase()
+        ) {
+          dispatch(checklistStatusUpdatedMqtt(data.payload));
         }
         //COMPLIANCE COMPLIANCE UPDATED MQTT
         if (

@@ -121,6 +121,10 @@ const ViewComplianceDetails = () => {
         return "#616161";
       case "Pending":
         return "#5f78d6";
+      case "Reopened":
+        return "#2197D7";
+      case "Cancelled":
+        return "#5A5A5A";
       default:
         return "#000";
     }
@@ -562,7 +566,7 @@ const ViewComplianceDetails = () => {
             </div>
           </Col>
 
-          <Col sm={12} md={2} lg={2}>
+          <Col sm={12} md={4} lg={4}>
             <div className={styles["complianceViewLabel"]}>{t("Status")}</div>
             {complianceViewMode === "byMe" ? (
               <Select
@@ -587,7 +591,16 @@ const ViewComplianceDetails = () => {
                 }
               />
             ) : (
-              <div className={styles["complianceViewValue"]}>
+              <div
+                className={styles["complianceViewValue"]}
+                style={{
+                  // read-only (For Me) view: same colour as the status in the
+                  // select above, and wrap at spaces instead of mid-word
+                  color: getStatusColor(complianceDetailsState?.status?.label),
+                  fontWeight: 600,
+                  wordBreak: "normal",
+                }}
+              >
                 {complianceDetailsState?.status?.label}
               </div>
             )}

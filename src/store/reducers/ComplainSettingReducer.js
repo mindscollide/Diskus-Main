@@ -66,6 +66,7 @@ const initialState = {
   taskMappedCheckListData: null,
   ComplianceListData: null,
   taskStatusChangeUserMqtt: null,
+  checklistStatusUpdatedMqttData: null,
 };
 
 const ComplainceSettingReducerReducer = (state = initialState, action) => {
@@ -1536,6 +1537,14 @@ const ComplainceSettingReducerReducer = (state = initialState, action) => {
       return {
         ...state,
         taskStatusChangeUserMqtt: action.payload,
+      };
+    }
+
+    // For CHECKLIST STATUS UPDATED MQTT
+    case actions.CHECKLIST_STATUS_UPDATED_MQTT: {
+      return {
+        ...state,
+        checklistStatusUpdatedMqttData: action.payload,
       };
     }
 

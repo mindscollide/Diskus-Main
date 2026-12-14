@@ -5569,6 +5569,14 @@ const taskStatusChangedUserMqtt = (mqttData) => {
   };
 };
 
+// For CHECKLIST STATUS UPDATED (another user changed a checklist's status)
+const checklistStatusUpdatedMqtt = (mqttData) => {
+  return {
+    type: actions.CHECKLIST_STATUS_UPDATED_MQTT,
+    payload: mqttData,
+  };
+};
+
 export {
   clearAuthorityMessage,
   initialAddEditAuthority,
@@ -5646,4 +5654,5 @@ export {
   updateCheckListStatusApi,
   clearComplianceDetailsTab,
   taskStatusChangedUserMqtt,
+  checklistStatusUpdatedMqtt,
 };
