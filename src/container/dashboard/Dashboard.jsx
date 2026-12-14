@@ -314,7 +314,10 @@ const getOwnShareUIDs = () => {
   };
   const ids = parse("isMeetingVideo")
     ? [parse("isMeetingVideoHostCheck") ? get("isGuid") : get("participantUID")]
-    : [get("userID"), parse("isCaller") ? get("callerGuid") : get("receipentGuid")];
+    : [
+        get("userID"),
+        parse("isCaller") ? get("callerGuid") : get("receipentGuid"),
+      ];
   return ids.filter(Boolean).map(String);
 };
 
@@ -703,11 +706,18 @@ const Dashboard = () => {
           }
         }
         // Toast only for others (not the presenter); name from payload, old text as fallback
-        if (Number(payload?.presenterID) !== Number(localStorage.getItem("userID"))) {
+        if (
+          Number(payload?.presenterID) !==
+          Number(localStorage.getItem("userID"))
+        ) {
           const presenterName = payload?.presenterName;
           show(
             presenterName
-              ? changeMQTTJSONOne(t("Presentation-started-by"), "[Presenter Name]", presenterName)
+              ? changeMQTTJSONOne(
+                  t("Presentation-started-by"),
+                  "[Presenter Name]",
+                  presenterName,
+                )
               : t("Presenter-view-started"),
             "success",
           );
@@ -833,8 +843,8 @@ const Dashboard = () => {
           dispatch(participantWaitingListBox(false));
           let presentationRoomID = String(
             payload?.roomID ||
-            payload?.RoomID ||
-            localStorage.getItem("acceptedRoomID"),
+              payload?.RoomID ||
+              localStorage.getItem("acceptedRoomID"),
           );
           localStorage.setItem("presentationRoomID", presentationRoomID);
           // CR(0012249): clear any stale approved/rejected/stopped capture
@@ -1272,7 +1282,6 @@ const Dashboard = () => {
                 setNotificationID(id);
               }
 
-
               dispatch(allMeetingsSocket(data.payload.meeting));
             } else if (
               data.payload.message.toLowerCase() ===
@@ -1385,7 +1394,6 @@ const Dashboard = () => {
               data.payload.message.toLowerCase() ===
               "MEETING_STATUS_EDITED_PROPOSED".toLowerCase()
             ) {
-
               if (data.payload.standardMeetingType === 3) {
                 dispatch(committeeProposedMeetingAction(data.payload));
               } else if (data.payload.standardMeetingType === 4) {
@@ -1736,10 +1744,10 @@ const Dashboard = () => {
               }
             } else if (
               data.payload.message.toLowerCase() ===
-              "MEETING_VIDEO_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase() ||
+                "MEETING_VIDEO_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase() ||
               // Same event when the one who left the waiting room is a guest
               data.payload.message.toLowerCase() ===
-              "MEETING_VIDEO_GUEST_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase()
+                "MEETING_VIDEO_GUEST_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase()
             ) {
               // Someone left the meeting-video waiting room: drop them from the host's waiting list
               dispatch(
@@ -2418,7 +2426,8 @@ const Dashboard = () => {
                 // CR(0012249): clear the same unconditional signal set above.
                 dispatch(activePresentationMeetingID(null));
                 // Presentation is over: nobody is waiting for it any more
-                if (getWaitingRoomState("presentation")) clearWaitingRoomState();
+                if (getWaitingRoomState("presentation"))
+                  clearWaitingRoomState();
                 // stopPresenterView does the real cleanup for anyone who was
                 // ALREADY in presenter view (resets raised hands, presenter
                 // participants list, audio/video controls, etc.) — this call
@@ -2454,10 +2463,10 @@ const Dashboard = () => {
               }
             } else if (
               data.payload.message.toLowerCase() ===
-              "PRESENTATION_PARTICIPANT_JOIN_REQUEST".toLowerCase() ||
+                "PRESENTATION_PARTICIPANT_JOIN_REQUEST".toLowerCase() ||
               // A guest who joined from the presentation link uses the same waiting list and popup
               data.payload.message.toLowerCase() ===
-              "PRESENTATION_GUEST_PARTICIPANT_JOIN_REQUEST".toLowerCase()
+                "PRESENTATION_GUEST_PARTICIPANT_JOIN_REQUEST".toLowerCase()
             ) {
               // CR(0012249): presentation host is notified a participant
               // wants to join — mirrors MEETING_VIDEO_PARTICIPANT_JOIN_REQUEST's
@@ -2497,7 +2506,9 @@ const Dashboard = () => {
               const myUserID = String(localStorage.getItem("userID"));
               const declinedUserID = String(
                 data.payload?.userID ||
-                String(data.payload?.uid || "").split("_").pop(),
+                  String(data.payload?.uid || "")
+                    .split("_")
+                    .pop(),
               );
               if (declinedUserID === myUserID) {
                 show(t("Presenter-has-declined-your-request"), "info");
@@ -2528,7 +2539,7 @@ const Dashboard = () => {
                 "presentationRoomID",
                 String(
                   data.payload?.roomID ||
-                  localStorage.getItem("acceptedRoomID"),
+                    localStorage.getItem("acceptedRoomID"),
                 ),
               );
               localStorage.removeItem("isWebCamEnabled");
@@ -2581,7 +2592,7 @@ const Dashboard = () => {
                 IsHost: hostCheck ? true : false,
                 MeetingID: Number(
                   data.payload?.meetingID ??
-                  localStorage.getItem("currentMeetingID"),
+                    localStorage.getItem("currentMeetingID"),
                 ),
               };
               sessionStorage.removeItem("alreadyInMeetingVideo");
@@ -2646,7 +2657,9 @@ const Dashboard = () => {
               );
               if (isZoomEnabled) {
                 if (
-                  !getOwnShareUIDs().includes(String(data.payload.shareScreenUID))
+                  !getOwnShareUIDs().includes(
+                    String(data.payload.shareScreenUID),
+                  )
                 ) {
                   console.log("check Data Triggered");
                   dispatch(screenShareTriggeredGlobally(true));
@@ -2661,7 +2674,9 @@ const Dashboard = () => {
               );
               if (isZoomEnabled) {
                 if (
-                  !getOwnShareUIDs().includes(String(data.payload.shareScreenUID))
+                  !getOwnShareUIDs().includes(
+                    String(data.payload.shareScreenUID),
+                  )
                 ) {
                   console.log("check Data Triggered");
                   dispatch(screenShareTriggeredGlobally(false));
@@ -2679,10 +2694,10 @@ const Dashboard = () => {
               console.log("Participant Left:", data.payload.uid);
             } else if (
               data.payload.message.toLowerCase() ===
-              "PRESENTATION_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase() ||
+                "PRESENTATION_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase() ||
               // Same event when the one who left the waiting room is a guest
               data.payload.message.toLowerCase() ===
-              "PRESENTATION_GUEST_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase()
+                "PRESENTATION_GUEST_PARTICIPANT_LEFT_WAITING_ROOM".toLowerCase()
             ) {
               // Someone left the presentation waiting room: drop them from the presenter's waiting list and roster
               dispatch(presentationParticipantLeftMqtt(data.payload.guid));
@@ -3749,7 +3764,8 @@ const Dashboard = () => {
               : 0;
           console.log(currentMeetingActive, "currentMeetingActive");
           if (
-            Number(data?.payload?.meetingID) === Number(currentMeetingActive) && data.payload?.polls?.isVoter
+            Number(data?.payload?.meetingID) === Number(currentMeetingActive) &&
+            data.payload?.polls?.isVoter
           ) {
             dispatch(castYourVotePollModal(true));
           }
@@ -4432,7 +4448,7 @@ const Dashboard = () => {
 
           let RoomID =
             presenterViewFlag &&
-              (presenterViewHostFlag || presenterViewJoinFlag)
+            (presenterViewHostFlag || presenterViewJoinFlag)
               ? roomID
               : JSON.parse(localStorage.getItem("activeCall"))
                 ? localStorage.getItem("activeRoomID") != 0 &&
@@ -4537,7 +4553,10 @@ const Dashboard = () => {
               // ResponseMessage feeds the global snackbar: show the MQTT key as
               // readable words ("VIDEO CALL UNANSWERED") instead of with underscores.
               dispatch(
-                callRequestReceivedMQTT(data.payload, data.payload.message.replace(/_/g, " ")),
+                callRequestReceivedMQTT(
+                  data.payload,
+                  data.payload.message.replace(/_/g, " "),
+                ),
               );
               console.log(data.payload.message, "datapayloadmessage");
             } else {
@@ -4627,7 +4646,10 @@ const Dashboard = () => {
                 dispatch(videoChatMessagesFlag(false));
                 dispatch(videoOutgoingCallFlag(false));
                 dispatch(
-                  callRequestReceivedMQTT(data.payload, data.payload.message.replace(/_/g, " ")),
+                  callRequestReceivedMQTT(
+                    data.payload,
+                    data.payload.message.replace(/_/g, " "),
+                  ),
                 );
               }
             }
@@ -4642,7 +4664,10 @@ const Dashboard = () => {
             localStorage.setItem("ringerRoomId", data.payload.roomID);
             localStorage.setItem("initiateVideoCall", true);
             dispatch(
-              callRequestReceivedMQTT(data.payload, data.payload.message.replace(/_/g, " ")),
+              callRequestReceivedMQTT(
+                data.payload,
+                data.payload.message.replace(/_/g, " "),
+              ),
             );
             let existingData =
               JSON.parse(localStorage.getItem("callerStatusObject")) || [];
@@ -4982,8 +5007,8 @@ const Dashboard = () => {
 
             RoomID =
               presenterViewFlagRef.current &&
-                (presenterViewHostFlagFlagRef.current ||
-                  presenterViewJoinFlagRef.current)
+              (presenterViewHostFlagFlagRef.current ||
+                presenterViewJoinFlagRef.current)
                 ? String(roomID)
                 : isMeetingVideo
                   ? isMeetingVideoHostCheck
@@ -4995,8 +5020,8 @@ const Dashboard = () => {
           } else {
             RoomID =
               presenterViewFlagRef.current &&
-                (presenterViewHostFlagFlagRef.current ||
-                  presenterViewJoinFlagRef.current)
+              (presenterViewHostFlagFlagRef.current ||
+                presenterViewJoinFlagRef.current)
                 ? Number(roomID)
                 : isMeetingVideo
                   ? isMeetingVideoHostCheck
@@ -5227,7 +5252,7 @@ const Dashboard = () => {
             !isMeetingVideo && isZoomEnabled
               ? String(data.payload.roomID) === String(roomID)
               : Number(data.payload.roomID) === Number(roomID) &&
-              userID !== data.senderID
+                userID !== data.senderID
           ) {
             console.log("mqtt", data.payload.callTypeID);
             if (data.payload.callTypeID === 1) {
@@ -5489,11 +5514,13 @@ const Dashboard = () => {
               console.error("src/container/dashboard/Dashboard.js:", error);
             }
           } else if (
-            data.payload.message.toLowerCase() ===
-            "FILE_DELETED".toLowerCase()
+            data.payload.message.toLowerCase() === "FILE_DELETED".toLowerCase()
           ) {
             try {
-              if (data.viewable && Number(data.senderID) !== Number(localStorage.getItem("userID"))) {
+              if (
+                data.viewable &&
+                Number(data.senderID) !== Number(localStorage.getItem("userID"))
+              ) {
                 setNotification({
                   notificationShow: true,
                   message: `${t("The-owner-has-removed-this-file")} ${data.payload.fileName}`,
@@ -5509,7 +5536,10 @@ const Dashboard = () => {
             "FILE_SHARING_REMOVED".toLowerCase()
           ) {
             try {
-              if (data.viewable && Number(data.senderID) !== Number(localStorage.getItem("userID"))) {
+              if (
+                data.viewable &&
+                Number(data.senderID) !== Number(localStorage.getItem("userID"))
+              ) {
                 setNotification({
                   notificationShow: true,
                   message: `${t("The-owner-has-removed-this-file")} ${data.payload.fileName}`,
@@ -5541,7 +5571,10 @@ const Dashboard = () => {
             "FOLDER_DELETED".toLowerCase()
           ) {
             try {
-              if (data.viewable && Number(data.senderID) !== Number(localStorage.getItem("userID"))) {
+              if (
+                data.viewable &&
+                Number(data.senderID) !== Number(localStorage.getItem("userID"))
+              ) {
                 setNotification({
                   notificationShow: true,
                   message: `${t("The-owner-has-removed-this-folder")} ${data.payload.folderName}`,
@@ -5595,15 +5628,15 @@ const Dashboard = () => {
                 message:
                   data.payload.callTypeID === 1
                     ? changeMQTTJSONOne(
-                      t("VIDEO_RECORDING_ONETO_ONE_RECEIVED"),
-                      "[Participant Name]",
-                      data.payload?.callReceipents[0]?.name,
-                    )
+                        t("VIDEO_RECORDING_ONETO_ONE_RECEIVED"),
+                        "[Participant Name]",
+                        data.payload?.callReceipents[0]?.name,
+                      )
                     : changeMQTTJSONOne(
-                      t("VIDEO_RECORDING_GROUP_RECEIVED"),
-                      "[Participant Name]",
-                      data.payload?.callReceipents[0]?.name,
-                    ),
+                        t("VIDEO_RECORDING_GROUP_RECEIVED"),
+                        "[Participant Name]",
+                        data.payload?.callReceipents[0]?.name,
+                      ),
               });
               setNotificationID(id);
             }
@@ -5739,7 +5772,11 @@ const Dashboard = () => {
             return prev;
           });
         }
-        if (data.payload.message.toLowerCase().includes("MINUTE_REVIEW_ADDED".toLowerCase())) {
+        if (
+          data.payload.message
+            .toLowerCase()
+            .includes("MINUTE_REVIEW_ADDED".toLowerCase())
+        ) {
           dispatch(updateMinuteReviewByReviewer(data.payload));
 
           if (data.viewable) {
@@ -6195,7 +6232,7 @@ const Dashboard = () => {
         )}
         <Layout className="mainDashboardLayout">
           {location.pathname === "/Diskus/videochat" ||
-            location.pathname.includes("meetingDocumentViewer") ? null : (
+          location.pathname.includes("meetingDocumentViewer") ? null : (
             <Header2 />
           )}
           <Layout>
@@ -6226,7 +6263,9 @@ const Dashboard = () => {
             </Content>
           </Layout>
           {showPresentationEnded && (
-            <PresentationEnded onClose={() => setShowPresentationEnded(false)} />
+            <PresentationEnded
+              onClose={() => setShowPresentationEnded(false)}
+            />
           )}
           {notificationID !== 0 && (
             <NotificationBar
@@ -6260,10 +6299,10 @@ const Dashboard = () => {
             )}
           {IncomingVideoCallFlagReducer === true ? <VideoMaxIncoming /> : null}
           {VideoChatMessagesFlagReducer === true &&
-            !(
-              JSON.parse(localStorage.getItem("isMeetingVideo")) ||
-              presenterViewFlag
-            ) ? (
+          !(
+            JSON.parse(localStorage.getItem("isMeetingVideo")) ||
+            presenterViewFlag
+          ) ? (
             // Meeting/Presentation chat is opened via a different mechanism
             // (onClickCloseChatHandler → openMeetingGroupChat →
             // ActiveChatBoxGS → <TalkNew/> → ChatBoxActiveFlag-gated
@@ -6281,9 +6320,9 @@ const Dashboard = () => {
           ) : null}
           {/* <Modal show={true} size="md" setShow={true} /> */}
           {!HIDE_VIDEO &&
-            (NormalizeVideoFlag === true ||
-              MinimizeVideoFlag === true ||
-              MaximizeVideoFlag === true) ? (
+          (NormalizeVideoFlag === true ||
+            MinimizeVideoFlag === true ||
+            MaximizeVideoFlag === true) ? (
             <VideoCallScreen />
           ) : null}
           {/* Disconnectivity Modal  */}
