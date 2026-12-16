@@ -85,8 +85,6 @@ import {
 } from "./VideoFeature_actions";
 import {
   getHomeRoute,
-  isCallOrMeetingActiveInAnotherTab,
-  keepActiveSessionAlive,
   isFunction,
   switchOnMessage,
 } from "../../commen/functions/utils";
@@ -3382,11 +3380,6 @@ export const joinMeetingApi = (navigate, t, Data, routePath, object) => {
   const { record } = object;
   console.log(object, "JoinMeetingFromListing");
   return async (dispatch) => {
-    // already in a meeting / call in another tab: show "you are already in a meeting"
-    if (isCallOrMeetingActiveInAnotherTab()) {
-      navigate("/AlreadyInGroupAndOtoCall");
-      return;
-    }
     await dispatch(joinMeetingInit());
     const form = new FormData();
     form.append("RequestMethod", joinMeeting.RequestMethod);
@@ -3409,7 +3402,6 @@ export const joinMeetingApi = (navigate, t, Data, routePath, object) => {
                 dispatch(videoIconOrButtonState(false));
                 localStorage.setItem("isMeeting", true);
                 sessionStorage.setItem("isMeeting", true);
-                keepActiveSessionAlive();
                 localStorage.setItem("videoCallURL", Data.VideoCallURL);
                 localStorage.setItem(
                   "AdvanceMeetingOpen",
