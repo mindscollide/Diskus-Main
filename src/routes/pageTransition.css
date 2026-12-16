@@ -26,9 +26,23 @@
   animation: pageFadeIn 0.18s ease-out backwards;
 }
 
+/*
+ * Header and sidebar: on a reload (or right after login) the Dashboard chunk
+ * finishes loading and both used to appear at once, in full. They now fade in
+ * instead, a little slower than a page swap. They are mounted once per Dashboard,
+ * so this does not replay on normal navigation. Opacity only, so layout and the
+ * sticky header are untouched.
+ */
+.mainDashboardLayout > .header2-container,
+.mainDashboardLayout .sidebar_layout {
+  animation: pageFadeIn 0.4s ease-out backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashbaord_data > *,
-  .screen-fade-host > * {
+  .screen-fade-host > *,
+  .mainDashboardLayout > .header2-container,
+  .mainDashboardLayout .sidebar_layout {
     animation: none;
   }
 }

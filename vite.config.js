@@ -327,6 +327,17 @@ export default defineConfig(({ mode }) => {
        * chunks smaller than this size into a neighbour that is always loaded with
        * them, which cuts the request count without changing what loads when.
        */
+      /**
+       * One CSS file for the whole app instead of ~90 per-chunk CSS files.
+       * Opening a page used to request every CSS chunk of the shell and of the
+       * page next to its JS (19 of the 54 files of the Dashboard shell). The
+       * production IIS rate limit (dynamicIpSecurity) answered 403 to part of
+       * those, and a missing CSS file left sidebar/page unstyled. With one file
+       * (loaded from index.html) the cascade order is also the same on every
+       * load, as it was before the routes were split. To go back to per-chunk
+       * CSS, delete this option.
+       */
+      cssCodeSplit: false,
       rollupOptions: {
         output: {
           experimentalMinChunkSize: 50 * 1024,

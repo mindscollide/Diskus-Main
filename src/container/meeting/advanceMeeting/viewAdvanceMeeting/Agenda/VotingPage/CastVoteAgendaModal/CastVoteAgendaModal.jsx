@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import styles from "./CastVoteAgendaModal.module.css";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "react-redux";
@@ -31,6 +31,15 @@ const CastVoteAgendaModal = ({ AgendaVotingModalStartedData }) => {
   let currentUserID = Number(localStorage.getItem("userID"));
 
   const [castVoteData, setCastVoteData] = useState([]);
+
+  // The effect below clears the "started" payload in its cleanup every time
+  // AgendaVotingInfoData changes, so the prop can already be null by the time
+  // Cast Vote is pressed. The last non-null payload is kept here so the vote
+  // can still be sent.
+  const startedDataRef = useRef(null);
+  if (AgendaVotingModalStartedData) {
+    startedDataRef.current = AgendaVotingModalStartedData;
+  }
 
   const [selectedAnswer, setSelectedAnswer] = useState(null);
 
@@ -114,13 +123,18 @@ const CastVoteAgendaModal = ({ AgendaVotingModalStartedData }) => {
   };
 
   const castVoteHandler = () => {
+    // nothing chosen yet: nothing to send (selectedAnswer.votingAnswerID below
+    // would throw)
+    if (!selectedAnswer) return;
+    const startedData = AgendaVotingModalStartedData ?? startedDataRef.current;
     if (
       JSON.parse(localStorage.getItem("CastedAgendaVoteFromIntimination")) ===
-      true
+        true &&
+      startedData
     ) {
       let Data = {
-        AgendaID: AgendaVotingModalStartedData.agendaID,
-        AgendaVotingID: Number(AgendaVotingModalStartedData.votingID),
+        AgendaID: startedData.agendaID,
+        AgendaVotingID: Number(startedData.votingID),
         Votes: [
           {
             UserID: currentUserID,
@@ -130,7 +144,7 @@ const CastVoteAgendaModal = ({ AgendaVotingModalStartedData }) => {
       };
       const isMainAgenda = viewMeetingAgendaViewerRowData.some(
         (agenda) =>
-          String(agenda.id) === String(AgendaVotingModalStartedData.agendaID),
+          String(agenda.id) === String(startedData.agendaID),
       );
       console.log(
         { isMainAgenda, Data },
