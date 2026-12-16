@@ -8266,11 +8266,8 @@ const LeaveMeetingVideo = (
   organizerData,
   setJoiningOneToOneAfterLeavingPresenterView,
   setLeaveMeetingVideoForOneToOneOrGroup,
-  onDone,
 ) => {
   return async (dispatch) => {
-    // True once a 417 retry took over onDone, so it fires once, after the retry finishes
-    let retryHandedOff = false;
     // Still in the meeting-video waiting room: leave with LeaveMeetingVideoWaitingRoom instead
     const waitingRequest = buildWaitingRoomLeaveRequest(
       getWaitingRoomState("meetingVideo"),
@@ -8290,7 +8287,6 @@ const LeaveMeetingVideo = (
       .post(meetingApi, form)
       .then(async (response) => {
         if (response.data.responseCode === 417) {
-          retryHandedOff = true;
           await dispatch(RefreshToken(navigate, t));
           dispatch(
             LeaveMeetingVideo(
@@ -8301,7 +8297,6 @@ const LeaveMeetingVideo = (
               organizerData,
               setJoiningOneToOneAfterLeavingPresenterView,
               setLeaveMeetingVideoForOneToOneOrGroup,
-              onDone,
             ),
           );
         } else if (response.data.responseCode === 200) {
@@ -8489,10 +8484,6 @@ const LeaveMeetingVideo = (
       .catch((response) => {
         logVideoError("LeaveMeetingVideo", "request or response handling failed", response);
         dispatch(leaveMeetingVideoFail(t("Something-went-wrong")));
-      })
-      // Lets a caller wait until the response is fully handled (the thunk itself returns right away)
-      .finally(() => {
-        if (!retryHandedOff) onDone?.();
       });
   };
 };

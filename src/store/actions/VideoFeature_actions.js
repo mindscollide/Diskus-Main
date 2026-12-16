@@ -1865,7 +1865,6 @@ const stopPresenterViewMainApi = (
   setJoiningOneToOneAfterLeavingPresenterView,
   setLeavePresenterViewToJoinOneToOne,
   stopApiCalledRef,
-  onDone,
 ) => {
   console.log(data, "presenterViewJoinFlag");
   let videoCallURL = Number(localStorage.getItem("videoCallURL"));
@@ -1883,8 +1882,6 @@ const stopPresenterViewMainApi = (
     }
   };
   return (dispatch) => {
-    // True once a 417 retry took over onDone, so it fires once, after the retry finishes
-    let retryHandedOff = false;
     dispatch(stopPresenterInit());
     let form = new FormData();
     form.append("RequestMethod", stopPresenterView.RequestMethod);
@@ -1894,7 +1891,6 @@ const stopPresenterViewMainApi = (
       .post(meetingApi, form)
       .then(async (response) => {
         if (response.data.responseCode === 417) {
-          retryHandedOff = true;
           await dispatch(RefreshToken(navigate, t));
           dispatch(
             stopPresenterViewMainApi(
@@ -1906,7 +1902,6 @@ const stopPresenterViewMainApi = (
               setJoiningOneToOneAfterLeavingPresenterView,
               setLeavePresenterViewToJoinOneToOne,
               stopApiCalledRef,
-              onDone,
             ),
           );
         } else if (response.data.responseCode === 200) {
@@ -1968,7 +1963,7 @@ const stopPresenterViewMainApi = (
                     }
                   }
                 } catch {}
-                // Callers like NewEndMeetingModal pass no lock ref; an unguarded write threw here and skipped all the cleanup below
+                stopApiCalledRef.current = false; // 🔓 UNLOCK
                 releaseStopLock();
                 let alreadyInMeetingVideo = JSON.parse(
                   sessionStorage.getItem("alreadyInMeetingVideo")
@@ -2179,10 +2174,6 @@ const stopPresenterViewMainApi = (
         );
         releaseStopLock();
         dispatch(stopPresenterFail(t("Something-went-wrong")));
-      })
-      // Lets a caller wait until the response is fully handled (the thunk itself returns right away)
-      .finally(() => {
-        if (!retryHandedOff) onDone?.();
       });
   };
 };
@@ -2569,11 +2560,8 @@ const leavePresenterViewMainApi = (
   setLeaveMeetingVideoForOneToOneOrGroup,
   setJoiningOneToOneAfterLeavingPresenterView,
   setLeavePresenterViewToJoinOneToOne,
-  onDone,
 ) => {
   return (dispatch) => {
-    // True once a 417 retry took over onDone, so it fires once, after the retry finishes
-    let retryHandedOff = false;
     dispatch(leavePresenterInit());
     let form = new FormData();
     form.append("RequestMethod", leavePresenterView.RequestMethod);
@@ -2583,7 +2571,6 @@ const leavePresenterViewMainApi = (
       .post(meetingApi, form)
       .then(async (response) => {
         if (response.data.responseCode === 417) {
-          retryHandedOff = true;
           await dispatch(RefreshToken(navigate, t));
           dispatch(
             leavePresenterViewMainApi(
@@ -2594,7 +2581,6 @@ const leavePresenterViewMainApi = (
               setLeaveMeetingVideoForOneToOneOrGroup,
               setJoiningOneToOneAfterLeavingPresenterView,
               setLeavePresenterViewToJoinOneToOne,
-              onDone,
             ),
           );
         } else if (response.data.responseCode === 200) {
@@ -2797,10 +2783,6 @@ const leavePresenterViewMainApi = (
           response,
         );
         dispatch(leavePresenterFail(t("Something-went-wrong")));
-      })
-      // Lets a caller wait until the response is fully handled (the thunk itself returns right away)
-      .finally(() => {
-        if (!retryHandedOff) onDone?.();
       });
   };
 };

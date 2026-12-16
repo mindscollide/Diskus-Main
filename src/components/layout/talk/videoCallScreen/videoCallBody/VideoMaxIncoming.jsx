@@ -8,8 +8,7 @@ import { Container, Row, Col } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { Button, Modal } from "../../../../elements";
-import confirmStyles from "../../../../../container/meeting/advanceMeeting/viewAdvanceMeeting/nonMeetingVideoModal/NonMeetingVideoModal.module.css";
+import { Button } from "../../../../elements";
 import videoEndIcon from "../../../../../assets/images/newElements/VideoEndIcon.png";
 import videoAttendIcon from "../../../../../assets/images/newElements/VideoAttendIcon.png";
 import BusyIcon from "../../../../../assets/images/newElements/BusyIcon.png";
@@ -107,9 +106,6 @@ const VideoMaxIncoming = () => {
   const [incomingCallerData, setIncomingCallerData] = useState([]);
 
   const [isTimerRunning, setIsTimerRunning] = useState(true);
-
-  // "Leave video?" confirm shown when accepting a call from plain meeting video
-  const [showLeaveVideoConfirm, setShowLeaveVideoConfirm] = useState(false);
 
   useEffect(() => {
     if (
@@ -256,109 +252,184 @@ const VideoMaxIncoming = () => {
     });
   };
 
-  // Leaves the meeting video for good (the user confirmed), then the effect above accepts the incoming call
-  const leaveMeetingVideoAndAccept = async () => {
-    let isZoomEnabled = JSON.parse(localStorage.getItem("isZoomEnabled"));
-    if (isZoomEnabled) {
-      dispatch(disableZoomBeforeJoinSession(true));
-      if (pauseRecordingState || resumeRecordingState) {
-        await onHandleClickForStopRecording();
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-    }
-    let meetinHostInfo = JSON.parse(localStorage.getItem("meetinHostInfo"));
-    let currentMeetingID = JSON.parse(localStorage.getItem("currentMeetingID"));
-
-    let newUserGUID = meetinHostInfo?.isHost
-      ? localStorage.getItem("isGuid")
-      : localStorage.getItem("participantUID");
-    let newName = localStorage.getItem("name");
-    let Data = {
-      RoomID: String(RoomID),
-      UserGUID: String(newUserGUID),
-      Name: String(newName),
-      IsHost: meetinHostInfo?.isHost ? true : false,
-      MeetingID: Number(currentMeetingID),
-    };
-    dispatch(setRaisedUnRaisedParticiant(false));
-    await dispatch(
-      LeaveMeetingVideo(
-        Data,
-        navigate,
-        t,
-        3,
-        null,
-        setJoiningOneToOneAfterLeavingPresenterView,
-        setLeaveMeetingVideoForOneToOneOrGroup,
-      ),
-    );
-
-    const emptyArray = [];
-    localStorage.setItem("callerStatusObject", JSON.stringify(emptyArray));
-    await dispatch(setAudioControlHost(false));
-    console.log("videoHideUnHideForHost");
-    await dispatch(setVideoControlHost(false));
-    dispatch(normalizeVideoPanelFlag(false));
-    dispatch(maximizeVideoPanelFlag(false));
-    dispatch(minimizeVideoPanelFlag(false));
-    dispatch(leaveCallModal(false));
-    dispatch(participantPopup(false));
-    localStorage.setItem("activeCall", false);
-    if (isZoomEnabled) {
-      sessionStorage.setItem("activeCallSessionforOtoandGroup", false);
-    }
-    localStorage.setItem("acceptedRoomID", 0);
-    localStorage.setItem("activeRoomID", 0);
-    localStorage.setItem("isCaller", false);
-    localStorage.setItem("isMeetingVideo", false);
-    localStorage.setItem("MicOff", true);
-    localStorage.setItem("VidOff", true);
-    localStorage.setItem("isMicEnabled", false);
-    localStorage.setItem("isWebCamEnabled", false);
-    localStorage.setItem("activeOtoChatID", 0);
-    localStorage.setItem("initiateVideoCall", false);
-    localStorage.setItem("meetingVideoID", 0);
-    localStorage.setItem("newCallerID", 0);
-    localStorage.setItem("callerStatusObject", JSON.stringify([]));
-    localStorage.removeItem("newRoomId");
-    localStorage.removeItem("isHost");
-    localStorage.removeItem("isGuid");
-    localStorage.removeItem("hostUrl");
-    localStorage.removeItem("VideoView");
-    localStorage.removeItem("videoIframe");
-    localStorage.removeItem("CallType");
-  };
-
   const endAndAccept = async () => {
     let isZoomEnabled = JSON.parse(localStorage.getItem("isZoomEnabled"));
-    let isMeeting = JSON.parse(localStorage.getItem("isMeeting"));
-    let activeCallState = JSON.parse(localStorage.getItem("activeCall"));
-    let isMeetingVideo = JSON.parse(localStorage.getItem("isMeetingVideo"));
-    const inPresentation =
-      presenterViewFlag && (presenterViewHostFlag || presenterViewJoinFlag);
-
-    // In plain meeting video ask first: leaving happens only after Yes (any tab or page)
-    if (isMeeting && isMeetingVideo && !inPresentation) {
-      setShowLeaveVideoConfirm(true);
-      return;
-    }
-
     if (isZoomEnabled) {
       dispatch(disableZoomBeforeJoinSession(true));
     }
     console.log("busyCall");
+    let isMeeting = JSON.parse(localStorage.getItem("isMeeting"));
+    let activeCallState = JSON.parse(localStorage.getItem("activeCall"));
     console.log("busyCall", activeCallState);
+    let isMeetingVideo = JSON.parse(localStorage.getItem("isMeetingVideo"));
     if (isMeeting) {
       console.log("busyCall");
       if (isMeetingVideo) {
         console.log("busyCall");
-        if (isZoomEnabled && (pauseRecordingState || resumeRecordingState)) {
-          await onHandleClickForStopRecording();
-          await new Promise((resolve) => setTimeout(resolve, 100));
+        if (isZoomEnabled) {
+          console.log("busyCall");
+          // await dispatch(setParticipantLeaveCallForJoinNonMeetingCall(true));
+          // setIsTimerRunning(false);
+          if (pauseRecordingState || resumeRecordingState) {
+            console.log("busyCall");
+            await onHandleClickForStopRecording();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+          if (
+            presenterViewFlag &&
+            (presenterViewHostFlag || presenterViewJoinFlag)
+          ) {
+            console.log("busyCall");
+            dispatch(nonMeetingVideoGlobalModal(true));
+            dispatch(leavePresenterJoinOneToOneOrOtherCall(true));
+          } else {
+            console.log("busyCall");
+            let meetinHostInfo = JSON.parse(
+              localStorage.getItem("meetinHostInfo"),
+            );
+            let currentMeetingID = JSON.parse(
+              localStorage.getItem("currentMeetingID"),
+            );
+
+            let newUserGUID = meetinHostInfo?.isHost
+              ? localStorage.getItem("isGuid")
+              : localStorage.getItem("participantUID");
+            let newName = localStorage.getItem("name");
+            let Data = {
+              RoomID: String(RoomID),
+              UserGUID: String(newUserGUID),
+              Name: String(newName),
+              IsHost: meetinHostInfo?.isHost ? true : false,
+              MeetingID: Number(currentMeetingID),
+            };
+            dispatch(setRaisedUnRaisedParticiant(false));
+            await dispatch(
+              LeaveMeetingVideo(
+                Data,
+                navigate,
+                t,
+                3,
+                null,
+                setJoiningOneToOneAfterLeavingPresenterView,
+                setLeaveMeetingVideoForOneToOneOrGroup,
+              ),
+            );
+
+            const emptyArray = [];
+            localStorage.setItem(
+              "callerStatusObject",
+              JSON.stringify(emptyArray),
+            );
+            await dispatch(setAudioControlHost(false));
+            console.log("videoHideUnHideForHost");
+            await dispatch(setVideoControlHost(false));
+            dispatch(normalizeVideoPanelFlag(false));
+            dispatch(maximizeVideoPanelFlag(false));
+            dispatch(minimizeVideoPanelFlag(false));
+            dispatch(leaveCallModal(false));
+            dispatch(participantPopup(false));
+            localStorage.setItem("activeCall", false);
+            sessionStorage.setItem("activeCallSessionforOtoandGroup", false);
+
+            localStorage.setItem("acceptedRoomID", 0);
+            localStorage.setItem("activeRoomID", 0);
+            localStorage.setItem("isCaller", false);
+            localStorage.setItem("isMeetingVideo", false);
+            localStorage.setItem("MicOff", true);
+            localStorage.setItem("VidOff", true);
+            localStorage.setItem("isMicEnabled", false);
+            localStorage.setItem("isWebCamEnabled", false);
+            localStorage.setItem("activeOtoChatID", 0);
+            localStorage.setItem("initiateVideoCall", false);
+            localStorage.setItem("meetingVideoID", 0);
+            localStorage.setItem("newCallerID", 0);
+            localStorage.setItem("callerStatusObject", JSON.stringify([]));
+            localStorage.removeItem("newRoomId");
+            localStorage.removeItem("isHost");
+            localStorage.removeItem("isGuid");
+            localStorage.removeItem("hostUrl");
+            localStorage.removeItem("VideoView");
+            localStorage.removeItem("videoIframe");
+            localStorage.removeItem("CallType");
+          }
+        } else {
+          console.log("busyCall");
+          if (
+            presenterViewFlag &&
+            (presenterViewHostFlag || presenterViewJoinFlag)
+          ) {
+            console.log("busyCall");
+            dispatch(nonMeetingVideoGlobalModal(true));
+            dispatch(leavePresenterJoinOneToOneOrOtherCall(true));
+          } else {
+            console.log("busyCall");
+            let meetinHostInfo = JSON.parse(
+              localStorage.getItem("meetinHostInfo"),
+            );
+            let currentMeetingID = JSON.parse(
+              localStorage.getItem("currentMeetingID"),
+            );
+
+            let newUserGUID = meetinHostInfo?.isHost
+              ? localStorage.getItem("isGuid")
+              : localStorage.getItem("participantUID");
+            let newName = localStorage.getItem("name");
+            let Data = {
+              RoomID: String(RoomID),
+              UserGUID: String(newUserGUID),
+              Name: String(newName),
+              IsHost: meetinHostInfo?.isHost ? true : false,
+              MeetingID: Number(currentMeetingID),
+            };
+            dispatch(setRaisedUnRaisedParticiant(false));
+            await dispatch(
+              LeaveMeetingVideo(
+                Data,
+                navigate,
+                t,
+                3,
+                null,
+                setJoiningOneToOneAfterLeavingPresenterView,
+                setLeaveMeetingVideoForOneToOneOrGroup,
+              ),
+            );
+
+            const emptyArray = [];
+            localStorage.setItem(
+              "callerStatusObject",
+              JSON.stringify(emptyArray),
+            );
+            await dispatch(setAudioControlHost(false));
+            console.log("videoHideUnHideForHost");
+            await dispatch(setVideoControlHost(false));
+            dispatch(normalizeVideoPanelFlag(false));
+            dispatch(maximizeVideoPanelFlag(false));
+            dispatch(minimizeVideoPanelFlag(false));
+            dispatch(leaveCallModal(false));
+            dispatch(participantPopup(false));
+            localStorage.setItem("activeCall", false);
+            localStorage.setItem("acceptedRoomID", 0);
+            localStorage.setItem("activeRoomID", 0);
+            localStorage.setItem("isCaller", false);
+            localStorage.setItem("isMeetingVideo", false);
+            localStorage.setItem("MicOff", true);
+            localStorage.setItem("VidOff", true);
+            localStorage.setItem("isMicEnabled", false);
+            localStorage.setItem("isWebCamEnabled", false);
+            localStorage.setItem("activeOtoChatID", 0);
+            localStorage.setItem("initiateVideoCall", false);
+            localStorage.setItem("meetingVideoID", 0);
+            localStorage.setItem("newCallerID", 0);
+            localStorage.setItem("callerStatusObject", JSON.stringify([]));
+            localStorage.removeItem("newRoomId");
+            localStorage.removeItem("isHost");
+            localStorage.removeItem("isGuid");
+            localStorage.removeItem("hostUrl");
+            localStorage.removeItem("VideoView");
+            localStorage.removeItem("videoIframe");
+            localStorage.removeItem("CallType");
+          }
         }
-        // Only the presentation case is left here (plain meeting video is handled by the confirm above)
-        dispatch(nonMeetingVideoGlobalModal(true));
-        dispatch(leavePresenterJoinOneToOneOrOtherCall(true));
       } else {
         console.log("busyCall", activeCallState);
         if (
@@ -541,45 +612,6 @@ const VideoMaxIncoming = () => {
 
   return (
     <>
-      {showLeaveVideoConfirm && (
-        <Modal
-          show={showLeaveVideoConfirm}
-          setShow={setShowLeaveVideoConfirm}
-          modalFooterClassName={"d-block"}
-          modalHeaderClassName={"d-block"}
-          className={confirmStyles["modal-background-modal"]}
-          onHide={() => setShowLeaveVideoConfirm(false)}
-          size={"md"}
-          ModalBody={
-            <Row>
-              <Col lg={12}>
-                <span className={confirmStyles["NonMeetingVideo-Message"]}>
-                  {t("Are-You-Sure-you-Want-to-Leave-video")}
-                </span>
-              </Col>
-            </Row>
-          }
-          ModalFooter={
-            <Row>
-              <Col className="d-flex justify-content-center gap-2">
-                <Button
-                  text={"Yes"}
-                  className={confirmStyles["Yes-ButtonFor-NonMeetingVideo"]}
-                  onClick={async () => {
-                    setShowLeaveVideoConfirm(false);
-                    await leaveMeetingVideoAndAccept();
-                  }}
-                />
-                <Button
-                  text={"No"}
-                  className={confirmStyles["No-ButtonFor-NonMeetingVideo"]}
-                  onClick={() => setShowLeaveVideoConfirm(false)}
-                />
-              </Col>
-            </Row>
-          }
-        />
-      )}
       {isVisible && (
         <div
           className={
