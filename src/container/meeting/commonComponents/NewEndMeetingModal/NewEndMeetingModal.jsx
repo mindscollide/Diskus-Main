@@ -129,6 +129,18 @@ const NewEndMeetingModal = () => {
     }
   };
 
+  // Waits for a leave step to finish so the steps run in order, but never blocks leaving: a failed or slow step is skipped
+  const waitForLeaveStep = async (step) => {
+    try {
+      await Promise.race([
+        step,
+        new Promise((resolve) => setTimeout(resolve, 8000)),
+      ]);
+    } catch (error) {
+      console.error("NewEndMeetingModal leave step failed:", error);
+    }
+  };
+
   const handleClickContinue = async () => {
     // setCancelConfirmationModal(false);
 
@@ -178,14 +190,46 @@ const NewEndMeetingModal = () => {
           };
           sessionStorage.setItem("StopPresenterViewAwait", true);
 
-          await dispatch(stopPresenterViewMainApi(navigate, t, data, 0));
+          // The thunk returns at once, so wait for its onDone (called after the response is handled)
+          await waitForLeaveStep(
+            new Promise((resolve) => {
+              dispatch(
+                stopPresenterViewMainApi(
+                  navigate,
+                  t,
+                  data,
+                  0,
+                  undefined,
+                  undefined,
+                  undefined,
+                  undefined,
+                  resolve,
+                ),
+              );
+            }),
+          );
         } else {
           let data = {
             RoomID: String(RoomID),
             UserGUID: String(UID),
             Name: String(currentUserName),
           };
-          await dispatch(leavePresenterViewMainApi(navigate, t, data, 2));
+          await waitForLeaveStep(
+            new Promise((resolve) => {
+              dispatch(
+                leavePresenterViewMainApi(
+                  navigate,
+                  t,
+                  data,
+                  2,
+                  undefined,
+                  undefined,
+                  undefined,
+                  resolve,
+                ),
+              );
+            }),
+          );
         }
       } else if (presenterViewJoinFlag) {
         sessionStorage.removeItem("alreadyInMeetingVideo");
@@ -194,7 +238,22 @@ const NewEndMeetingModal = () => {
           UserGUID: String(isMeetingVideoHostCheck ? isGuid : participantUID),
           Name: String(currentUserName),
         };
-        await dispatch(leavePresenterViewMainApi(navigate, t, data, 1));
+        await waitForLeaveStep(
+          new Promise((resolve) => {
+            dispatch(
+              leavePresenterViewMainApi(
+                navigate,
+                t,
+                data,
+                1,
+                undefined,
+                undefined,
+                undefined,
+                resolve,
+              ),
+            );
+          }),
+        );
       }
     }
     if (isMeeting) {
@@ -221,7 +280,23 @@ const NewEndMeetingModal = () => {
           IsHost: isMeetingVideoHostCheck ? true : false,
           MeetingID: Number(meetingID),
         };
-        await dispatch(LeaveMeetingVideo(Data, navigate, t, 4));
+        // LeaveMeeting must go only after LeaveMeetingVideo has been answered
+        await waitForLeaveStep(
+          new Promise((resolve) => {
+            dispatch(
+              LeaveMeetingVideo(
+                Data,
+                navigate,
+                t,
+                4,
+                undefined,
+                undefined,
+                undefined,
+                resolve,
+              ),
+            );
+          }),
+        );
       } else if (isMeetingVideo || getWaitingRoomState("meetingVideo")) {
         // For Stop Screen Share If Non Host Stop in Meeting Video
         if (isZoomEnabled) {
@@ -244,7 +319,23 @@ const NewEndMeetingModal = () => {
           MeetingID: Number(meetingID),
         };
         await dispatch(setRaisedUnRaisedParticiant(false));
-        await dispatch(LeaveMeetingVideo(Data, navigate, t, 4));
+        // LeaveMeeting must go only after LeaveMeetingVideo has been answered
+        await waitForLeaveStep(
+          new Promise((resolve) => {
+            dispatch(
+              LeaveMeetingVideo(
+                Data,
+                navigate,
+                t,
+                4,
+                undefined,
+                undefined,
+                undefined,
+                resolve,
+              ),
+            );
+          }),
+        );
       }
     }
 
