@@ -3905,6 +3905,25 @@ const mqttGroupLeft = (response) => {
   };
 };
 
+// another member left a group this user is still part of: only that member is
+// removed from the loaded members list, the group itself stays
+const mqttGroupMemberLeft = (groupID, userID) => {
+  return {
+    type: actions.MQTT_GROUP_MEMBER_LEFT,
+    groupID,
+    userID,
+  };
+};
+
+// somebody was added to a group through Edit Group: members who have that
+// group's info panel open get the new member in the list
+const mqttGroupMemberAdded = (members) => {
+  return {
+    type: actions.MQTT_GROUP_MEMBER_ADDED,
+    members,
+  };
+};
+
 const multipleMessagesDeletedInit = () => {
   return {
     type: actions.DELETE_MULTIPLE_MESSAGES_INIT,
@@ -4279,6 +4298,8 @@ export {
   mqttMessageDeleted,
   downloadChatEmptyObject,
   mqttGroupLeft,
+  mqttGroupMemberLeft,
+  mqttGroupMemberAdded,
   DeleteMultipleMessages,
   lastMessageDeletion,
   OTOMessageSendSuccess,

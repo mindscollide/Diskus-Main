@@ -129,6 +129,8 @@ import {
   mqttMessageDeleted,
   GetAllUserChats,
   mqttGroupLeft,
+  mqttGroupMemberLeft,
+  mqttGroupMemberAdded,
   lastMessageDeletion,
 } from "../../store/actions/Talk_action";
 import {
@@ -3579,6 +3581,46 @@ const Dashboard = () => {
           setNotificationID(id);
         } else if (
           data.payload.message.toLowerCase() ===
+          "USER_ADDED_IN_GROUP".toLowerCase()
+        ) {
+          // Every group member receives this when somebody is added through Edit
+          // Group; only the user who was ADDED gets the group in his lists. The
+          // payload carries just the group id/name, so a minimal chat row is built
+          // in the shape the NEW_GROUP_CREATED handler (recentChats / privateGroups)
+          // already consumes.
+          // everybody (the open group info panel included) gets the new member
+          dispatch(mqttGroupMemberAdded(data.payload.data));
+          const addedEntry = (data.payload.data || []).find(
+            (item) => Number(item.userID) === Number(createrID),
+          );
+          if (addedEntry) {
+            dispatch(
+              mqttGroupCreated({
+                ...data.payload,
+                data: [
+                  {
+                    id: addedEntry.groupID,
+                    fullName: addedEntry.groupName,
+                    imgURL: "",
+                    messageBody: "",
+                    admin: addedEntry.addedBy,
+                  },
+                ],
+              }),
+            );
+            setNotification({
+              ...notification,
+              notificationShow: true,
+              message: changeMQTTJSONOne(
+                t("NEW_GROUP_MEMBER_ADDED"),
+                "[Group Title]",
+                String(addedEntry.groupName || "").substring(0, 100),
+              ),
+            });
+            setNotificationID(id);
+          }
+        } else if (
+          data.payload.message.toLowerCase() ===
           "USER_LEFT_THE_GROUP".toLowerCase()
         ) {
           if (data.senderID === Number(createrID)) {
@@ -3590,7 +3632,15 @@ const Dashboard = () => {
             setNotificationID(id);
             dispatch(mqttGroupLeft(data.payload));
           } else {
-            dispatch(mqttGroupLeft(data.payload));
+            // somebody else left: this user stays in the group, so the group
+            // is NOT removed from the chat lists - only that member goes
+            // from the loaded members list
+            dispatch(
+              mqttGroupMemberLeft(
+                data.payload.data?.[0]?.groupID,
+                data.senderID,
+              ),
+            );
             setNotification({
               ...notification,
               notificationShow: true,

@@ -549,7 +549,10 @@ const PendingApproval = () => {
         GetMinuteReviewPendingApprovalsByReviewerId(navigate, t, Data, "", {}),
       );
     }
-  });
+    // threshold 10px: with Windows display scaling / browser zoom scrollTop is
+    // fractional, so scrollTop + clientHeight can stop 1px short of scrollHeight
+    // and an exact ">=" check never fires.
+  }, 10);
 
   useEffect(() => {
     try {

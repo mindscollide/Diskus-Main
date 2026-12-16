@@ -98,10 +98,10 @@ const MeetingMaterial = ({
     if (
       (editorRole.role.toLowerCase() === "Organizer".toLowerCase() ||
         editorRole.role.toLowerCase() === "Agenda Contributor".toLowerCase()) &&
-      (editorRole.status === "12" ||
-        editorRole.status === "11" ||
-        editorRole.status === "10" ||
-        editorRole.status === "1")
+      (Number(editorRole.status) === 12 ||
+        Number(editorRole.status) === 11 ||
+        Number(editorRole.status) === 10 ||
+        Number(editorRole.status) === 1)
     ) {
       const documentData = {
         taskId: record.agendaID,
@@ -118,7 +118,7 @@ const MeetingMaterial = ({
         "noopener noreferrer",
       );
     } else if (
-      editorRole.status === "9" &&
+      Number(editorRole.status) === 9 &&
       (editorRole.role === "Agenda Contributor" ||
         editorRole.role === "Organizer")
     ) {
@@ -141,14 +141,18 @@ const MeetingMaterial = ({
   };
   //  handle Click download a file
   const handleClickDownload = (record) => {
+
+    console.log(record,editorRole, "record");
     if (
       (editorRole.role.toLowerCase() === "Organizer".toLowerCase() ||
         editorRole.role.toLowerCase() === "Agenda Contributor".toLowerCase()) &&
-      (editorRole.status === "12" ||
-        editorRole.status === "11" ||
-        editorRole.status === "10" ||
-        editorRole.status === "1")
+      (Number(editorRole.status) === 12 ||
+        Number(editorRole.status) === 11 ||
+        Number(editorRole.status) === 10 ||
+        Number(editorRole.status) === 1)
     ) {
+    console.log(record, editorRole, "record");
+
       let data2 = {
         FileID: Number(record.originalFileName),
       };
@@ -167,7 +171,7 @@ const MeetingMaterial = ({
         DataRoomDownloadFileApiFunc(navigate, data2, t, record.displayFileName),
       );
     } else if (
-      editorRole.status === "9" &&
+      Number(editorRole.status) === 9 &&
       (editorRole.role === "Agenda Contributor" ||
         editorRole.role === "Organizer")
     ) {
@@ -197,10 +201,10 @@ const MeetingMaterial = ({
     if (
       (editorRole.role.toLowerCase() === "Organizer".toLowerCase() ||
         editorRole.role.toLowerCase() === "Agenda Contributor".toLowerCase()) &&
-      (editorRole.status === "12" ||
-        editorRole.status === "11" ||
-        editorRole.status === "10" ||
-        editorRole.status === "1")
+      (Number(editorRole.status) === 12 ||
+        Number(editorRole.status) === 11 ||
+        Number(editorRole.status) === 10 ||
+        Number(editorRole.status) === 1)
     ) {
       // if meeting active , proposed, upcoming, unpublished then file should be open with editing rights and download and user should be Agenda Contributor or Organizer
       if (fileFormatforSignatureFlow.includes(ext)) {
@@ -243,7 +247,7 @@ const MeetingMaterial = ({
         );
       }
     } else if (
-      editorRole.status === "9" &&
+      Number(editorRole.status) === 9 &&
       (editorRole.role === "Agenda Contributor" ||
         editorRole.role === "Organizer")
     ) {

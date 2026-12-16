@@ -41,7 +41,6 @@ const videoApi = baseURL + process.env.REACT_APP_VIDEO_API;
 const reportDownload = baseURL + process.env.REACT_APP_REPORT_DOWNLOAD_API;
 const DataRoomAllFilesDownloads =
   baseURL + process.env.REACT_APP_DATA_ROOM_FILES_DOWNLOAD_API;
-const userLogOutAuthURL = baseURL + process.env.REACT_APP_LOGOUT_AUTH_API;
 const workflowApi = baseURL + process.env.REACT_APP_WORKFLOW_API;
 // WebSocket Connection
 const getSocketConnection = baseURL + process.env.REACT_APP_SOCKET_API;
@@ -70,7 +69,6 @@ export {
   videoApi,
   reportDownload,
   DataRoomAllFilesDownloads,
-  userLogOutAuthURL,
   workflowApi,
   settingDownloadApi,
   talkApiReport,

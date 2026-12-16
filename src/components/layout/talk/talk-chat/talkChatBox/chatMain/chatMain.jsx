@@ -121,10 +121,10 @@ const ChatMainBody = ({ chatMessageClass }) => {
   let lang = localStorage.getItem("i18nextLng");
 
   const talkStateData = useSelector((state) => state.talkStateData);
-  var currentDateToday = moment().format("YYYYMMDD");
+  var currentDateToday = moment().locale("en").format("YYYYMMDD");
 
   let currentDateTime = new Date();
-  let changeDateFormatCurrent = moment(currentDateTime).utc();
+  let changeDateFormatCurrent = moment(currentDateTime).utc().locale("en");
   let currentDateTimeUtc = moment(changeDateFormatCurrent).format(
     "YYYYMMDDHHmmss",
   );
@@ -133,7 +133,7 @@ const ChatMainBody = ({ chatMessageClass }) => {
 
   let yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1); // Subtract 1 day
-  let changeDateFormatYesterday = moment(yesterdayDate).utc();
+  let changeDateFormatYesterday = moment(yesterdayDate).utc().locale("en");
   let yesterdayDateUtc = moment(changeDateFormatYesterday).format("YYYYMMDD");
 
   function generateGUID() {

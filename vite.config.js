@@ -1,5 +1,6 @@
 import { defineConfig, transformWithEsbuild } from "vite";
 import react from "@vitejs/plugin-react";
+import obfuscatorPlugin from "vite-plugin-javascript-obfuscator";
 import fs from "fs";
 import path from "path";
 
@@ -112,7 +113,94 @@ export default defineConfig(({ mode }) => {
         },
       },
       react(),
+
+      /**
+       * (2c) JAVASCRIPT OBFUSCATION — production build only.
+       *
+       * Client requirement: the shipped bundle must not be easy to read.
+       * Runs AFTER the JSX/esbuild transform (the plugin is enforce:"post"), on
+       * the app's own source only — node_modules is excluded, otherwise every
+       * vendor library (antd, moment, mqtt, Apryse client code...) would be
+       * obfuscated too, which multiplies build time and bundle size for no gain.
+       *
+       * Options are deliberately moderate. The heavy ones (controlFlowFlattening,
+       * deadCodeInjection, selfDefending, debugProtection) grow the bundle a lot,
+       * slow the app at runtime and are the usual cause of "works in dev, blank
+       * page in prod". renameProperties is OFF on purpose: it would rename the
+       * keys of API request/response objects and Redux state.
+       *
+       * Opt out for a quick local build with  OBFUSCATE=false  in the
+       * environment. Obfuscation is not security: nothing secret may be in the
+       * frontend, whatever is done to the bundle.
+       */
+      ...(mode === "production" && process.env.OBFUSCATE !== "false"
+        ? [
+            obfuscatorPlugin({
+              apply: "build",
+              include: [/\/src\/.*\.(js|jsx)$/],
+              exclude: [/node_modules/, /\.test\.(js|jsx)$/],
+              options: {
+                target: "browser",
+                compact: true,
+                simplify: true,
+                identifierNamesGenerator: "hexadecimal",
+                renameGlobals: false,
+                renameProperties: false,
+                // Module specifiers MUST stay literal strings. The obfuscator
+                // otherwise moves them into its string array, turning
+                // import("../x") into import(_0xabc(1)); Rollup can then no
+                // longer see the dependency, emits no chunk for it, and at run
+                // time the browser requests the raw source path (404 on every
+                // lazy route). Covers relative paths, the "@/" alias and the
+                // packages loaded with a dynamic import().
+                reservedStrings: [
+                  "^\\.{1,2}/",
+                  "^@/",
+                  "^@pdf-lib/",
+                  "^@pdftron/",
+                  "^html2pdf\\.js$",
+                  "^pdf-lib$",
+                ],
+                stringArray: true,
+                stringArrayRotate: true,
+                stringArrayShuffle: true,
+                // 1 = EVERY string goes into the encoded array. At 0.75 a quarter
+                // of them stayed readable (e.g. API response codes such as
+                // ERM_AuthService_AuthManager_Verify2FAOTP_01).
+                stringArrayThreshold: 1,
+                stringArrayEncoding: ["base64"],
+                numbersToExpressions: true,
+                splitStrings: false,
+                // object keys (e.g. a map of response codes) are not strings, so
+                // they need this to be hidden too
+                transformObjectKeys: true,
+                controlFlowFlattening: false,
+                deadCodeInjection: false,
+                selfDefending: false,
+                debugProtection: false,
+                sourceMap: false,
+              },
+            }),
+          ]
+        : []),
     ],
+
+    /**
+     * (2d) STRIP DEBUG OUTPUT FROM PRODUCTION.
+     *
+     * esbuild runs BEFORE the obfuscator, so this has to happen here: once the
+     * obfuscator has turned `console.log` into `console[_0x1a2b(3)]`, nothing
+     * can recognise and drop it any more. `debugger` is removed; console.log /
+     * debug / info are marked pure so the calls go but any side effects in their
+     * arguments stay. console.error and console.warn are kept on purpose.
+     */
+    esbuild:
+      mode === "production"
+        ? {
+            drop: ["debugger"],
+            pure: ["console.log", "console.debug", "console.info"],
+          }
+        : {},
 
     /**
      * (2) JSX LIVES IN `.jsx` FILES — keep it that way.
