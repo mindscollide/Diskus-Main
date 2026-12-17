@@ -357,6 +357,10 @@ span.triangle-overlay-chat {
   border-radius: 3px;
   display: block;
   margin-top: 5px;
+  /* if the text is longer than the box (short screens, big font, Arabic) the
+     box scrolls on its own instead of cutting the text off */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .encryption-message {
@@ -2537,4 +2541,23 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
    row, so the Arabic layout gets the same em size explicitly */
 body[dir="rtl"] .chat-listing p.chat-date {
   font-size: 0.8em;
+}
+
+/* Soft shadow under the Talk header (filter + icons). The header is not part of
+   the scrolling list, so the list slides under its lower edge. A zero-height
+   sticky ::before at the top of the scroll area casts the shadow over the
+   rows. (It must NOT be done by making the header container position:relative:
+   the red encryption box (.encryption-box, position:absolute, height:93%) is
+   rendered inside the header, and would then size itself to the header
+   instead of the whole panel.) */
+.chat-list-scroll::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  height: 0;
+  margin-inline: -8px;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 0 8px 1px rgba(0, 0, 0, 0.16);
 }

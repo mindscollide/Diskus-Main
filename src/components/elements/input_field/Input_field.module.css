@@ -192,6 +192,10 @@ body[dir="rtl"] .updateNotes_titleInputForContactFieldAdminUserFreeTrial {
   height: 39px !important;
   padding-right: 50px !important;
 }
+body[dir="rtl"] .meetingSearch {
+  padding-right: 15px !important;
+  padding-left: 50px !important;
+}
 
 @media screen and (max-width: 1224px) {
   .meetingSearch {

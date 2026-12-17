@@ -8,6 +8,7 @@ import { Modal, Button } from "../../../../../../components/elements";
 import Close from "./../Images/Close.png";
 import { convertDateToGMTMinute } from "../../../../../../commen/functions/time_formatter";
 import { MeetingPublishedMinutesApi } from "../../../../../../store/actions/Minutes_action";
+import { convertToArabicNumerals } from "../../../../../../commen/functions/regex";
 
 const ApprovalIncompleteModal = ({
   setApprovalModal,
@@ -85,7 +86,7 @@ const ApprovalIncompleteModal = ({
           </Row>
           <div className={styles["list-section"]}>
             <p className={styles["rejected-heading"]}>
-              {t("Total-reviewed")} ({totalRejectedMinutes})
+              {t("Total-reviewed")} ({convertToArabicNumerals(totalRejectedMinutes)})
             </p>
             <ol className={styles["ordered-list"]}>
               {rejectedUserData?.map((data, index) => {
@@ -109,7 +110,7 @@ const ApprovalIncompleteModal = ({
             </ol>
             <div className={styles["separator"]}></div>
             <p className={styles["pending-heading"]}>
-              {t("Total-pending")} ({totalPendingMinutes})
+              {t("Total-pending")} ({convertToArabicNumerals(totalPendingMinutes)})
             </p>
             <ol className={styles["ordered-list"]}>
               {pendingUserData?.map((data, index) => {
