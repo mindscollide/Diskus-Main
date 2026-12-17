@@ -90,7 +90,7 @@ const VideoPanelBodyRecent = () => {
   //CURRENT DATE TIME UTC
   let currentDateTime = new Date();
 
-  let changeDateFormatCurrent = moment(currentDateTime).utc();
+  let changeDateFormatCurrent = moment(currentDateTime).utc().locale("en");
 
   let currentDateTimeUtc = moment(changeDateFormatCurrent).format(
     "YYYYMMDDHHmmss",
@@ -103,7 +103,7 @@ const VideoPanelBodyRecent = () => {
 
   yesterdayDate.setDate(yesterdayDate.getDate() - 1); // Subtract 1 day
 
-  let changeDateFormatYesterday = moment(yesterdayDate).utc();
+  let changeDateFormatYesterday = moment(yesterdayDate).utc().locale("en");
 
   let yesterdayDateUtc = moment(changeDateFormatYesterday).format("YYYYMMDD");
 

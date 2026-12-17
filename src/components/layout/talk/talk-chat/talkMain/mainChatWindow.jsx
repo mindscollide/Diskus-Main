@@ -61,6 +61,8 @@ const MainChatWindow = () => {
             {/* <span className="triangle-overlay-chat" />
             <Triangle className="pointer-chat-icon" /> */}
             {HeaderShowStatus === true ? <TalkHeader /> : null}
+            {/* only the chat list scrolls; the header above and the footer below stay put */}
+            <div className="chat-list-scroll">
             {RecentChatsFlag === true ? <RecentChats /> : null}
             {AddNewChatScreen === true ? <AddNewChat /> : null}
             {PrivateChatsFlag === true ? <PrivateChats /> : null}
@@ -70,6 +72,7 @@ const MainChatWindow = () => {
             {ShoutAllMessageFlag === true ? <ShoutAll /> : null}
             {CreateShoutAllScreen === true ? <CreateNewShoutAll /> : null}
             {BlockedUsersFlag === true ? <BlockedUsersList /> : null}
+            </div>
             {FooterShowStatus === true ? <TalkFooter /> : null}
           </div>
         </Container>

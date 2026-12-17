@@ -96,7 +96,7 @@ const ComplianceBy = () => {
             </Row>
           </div>
           <p className={styles.subText}>
-            {t("Your-progress-across-different-compliance-creteria")}
+            {t("Your-progress-across-different-compliance-criteria")}
           </p>
           <ComplianceEmptyState
             type="noComplianceByDashboard"

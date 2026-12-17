@@ -308,12 +308,13 @@ span.user-active-status.offline {
 }
 
 .row.single-chat {
-  margin-top: 10px;
+  /* margin-top: 10px; */
   border-bottom: 1px solid #d6d6d6;
-  margin-left: -5px;
-  margin-right: -5px;
+  /* margin-left: -5px; */
+  /* margin-right: -5px; */
   position: relative;
 }
+
 
 p.chat-message.m-0 {
   font-size: 14px;
@@ -2291,15 +2292,52 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   z-index: 5;
 }
 
-/* next to the unread badge instead of on top of it */
-.chat-block.has-badge .chat-row-menu {
-  inset-inline-end: 30px;
+/* badge on the message-preview line, time pinned at the bottom (see below) */
+.chat-block.has-badge span.new-message-count {
+  /* 22px badge whose centre lines up with the centre of the 28px ⋮ button
+     above it (both 14px from the row edge) */
+  width: 22px;
+  height: 22px;
+  top: 29px;
+  inset-inline-end: 3px;
+  font-size: 11px;
+  line-height: 22px;
+  place-items: center;
 }
 
-/* the title also has to stop before the badge AND the button */
-.chat-block.has-badge .chat-username {
-  padding-inline-end: 62px;
+/* the time is pinned bottom-right (it used to float after the preview line, so
+   its height changed from row to row); right column = ⋮, badge, time */
+.chat-listing p.chat-date {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 7px;
+  margin: 0;
+  white-space: nowrap;
+  /* written in em: the row text inherits the 16px base, so
+     0.8em = 12.8px, and it follows if that base ever changes */
+  font-size: 0.8em;
+  line-height: 1;
 }
+
+/* unread vs read: read chats get a lighter title and a grey time, unread ones
+   keep the bold title and a time in the badge colour */
+.chat-listing:not(.has-badge) p.chat-username {
+  font-weight: 500;
+}
+
+.chat-listing.has-badge p.chat-username {
+  font-weight: 700;
+}
+
+.chat-block.has-badge p.chat-date {
+  color: #5f78d6;
+  font-weight: 600;
+}
+
+.chat-listing:not(.has-badge) p.chat-date {
+  color: #6d7274;
+}
+
 
 .chat-row-menu__toggle {
   width: 28px;
@@ -2418,4 +2456,85 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   border-color: #c0392b;
   background: #c0392b;
   color: #fff;
+}
+
+/* one vertical rhythm for a chat row: avatar, title + preview, and the right
+   column (⋮ on top, badge in the middle, time at the bottom) share one
+   74px row and centre line; margin-top keeps the normal gap between rows */
+.single-chat.row:has(.chat-listing) {
+  align-items: center;
+}
+
+.chat-block.chat-listing {
+  height: 74px;
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.chat-listing .chat-row-menu {
+  top: 4px;
+  inset-inline-end: 0;
+}
+
+/* title stops before the ⋮ button */
+.chat-listing .chat-username {
+  padding-inline-end: 30px;
+  /* .chat-username has z-index: 999999, which only started to apply once the
+     row became a flex container, and put the title above the ⋮ popup menu */
+  z-index: auto;
+}
+
+/* Only the chat list scrolls: the panel itself no longer scrolls, its header
+   (filter + search icons) stays at the top and the list area takes the rest. */
+.chatBox:has(.chat-list-scroll) {
+  overflow: hidden;
+}
+
+.chatBox:has(.chat-list-scroll) > .container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.chatBox:has(.chat-list-scroll) .chat-inner-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* a little room on the left/right so rows don't touch the panel border or
+     the scrollbar */
+  padding-inline-start: 8px;
+  /* chat rows have a -5px side margin, so this has to be larger than the left
+     side to leave a visible gap before the scrollbar */
+  padding-inline-end: 30px;
+  /* the Bootstrap container around the panel has 12px side padding; pull the
+     scroll area over it so the scrollbar sits flush against the panel's
+     right edge (the extra padding above keeps the rows where they were) */
+  margin-inline-end: -12px;
+}
+
+.chat-list-scroll::-webkit-scrollbar {
+  width: 0.5rem;
+  border-radius: 20px;
+  background-color: #f2f2f2;
+}
+
+.chat-list-scroll::-webkit-scrollbar-thumb {
+  border-radius: 20px;
+  background: #ccc;
+}
+
+/* the RTL rule above (p.chat-date, 10px) is more specific than the one for the
+   row, so the Arabic layout gets the same em size explicitly */
+body[dir="rtl"] .chat-listing p.chat-date {
+  font-size: 0.8em;
 }

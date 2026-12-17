@@ -1479,8 +1479,61 @@ const talkReducer = (state = initialState, action) => {
     }
 
     case actions.MQTT_GROUP_CREATED: {
+      // The new group is also written into the shared chat list. The Recent
+      // Chats / Private Groups components only add it to their own local copy
+      // while they are mounted; a user sitting on another tab when the message
+      // arrived (e.g. on Private Groups) would otherwise never see it in Recent
+      // Chats, which is rebuilt from this list when it is opened.
+      const created = action.response?.data?.[0];
+      const chatsData = state.AllUserChats.AllUserChatsData;
+      let updatedChatsData = chatsData;
+      if (created && Array.isArray(chatsData?.allMessages)) {
+        const utcNow = new Date()
+          .toISOString()
+          .replace(/[-:T]/g, "")
+          .slice(0, 14);
+        const newGroup = {
+          id: created.id,
+          fullName: created.fullName,
+          imgURL: created.imgURL,
+          messageBody: created.messageBody,
+          messageDate: utcNow,
+          notiCount: 0,
+          messageType: "G",
+          isOnline: false,
+          isBlock: 0,
+          companyName: "",
+          sentDate: "",
+          receivedDate: "",
+          seenDate: "",
+          attachmentLocation: "",
+          senderID: 0,
+          admin: created.admin,
+        };
+        updatedChatsData = {
+          ...chatsData,
+          allMessages: [
+            newGroup,
+            ...chatsData.allMessages.filter((row) => row.id !== newGroup.id),
+          ],
+        };
+      }
       return {
         ...state,
+        AllUserChats: {
+          ...state.AllUserChats,
+          AllUserChatsData: updatedChatsData,
+        },
+        // MqttGroupLeftData is never cleared once consumed, and Recent Chats /
+        // Private Groups re-apply it every time they mount: a group the user
+        // left earlier and was then added to again was removed from both lists
+        // on the next mount. Adding the group again makes that leave obsolete.
+        MqttGroupLeftData:
+          created &&
+          Number(state.MqttGroupLeftData?.data?.[0]?.groupID) ===
+            Number(created.id)
+            ? []
+            : state.MqttGroupLeftData,
         talkSocketGroupCreation: {
           groupCreatedData: action.response,
         },
@@ -1913,6 +1966,71 @@ const talkReducer = (state = initialState, action) => {
           ResponseMessage: action.message,
         },
         MqttGroupLeftData: action.response,
+      };
+    }
+
+    case actions.MQTT_GROUP_MEMBER_LEFT: {
+      const loaded = state.GetPrivateGroupMembers?.GetPrivateGroupMembersResponse;
+      const users = loaded?.groupUsers;
+      if (!Array.isArray(users)) return state;
+      return {
+        ...state,
+        GetPrivateGroupMembers: {
+          ...state.GetPrivateGroupMembers,
+          GetPrivateGroupMembersResponse: {
+            ...loaded,
+            groupUsers: users.filter(
+              (user) =>
+                !(
+                  Number(user.userID) === Number(action.userID) &&
+                  Number(user.groupID ?? action.groupID) ===
+                    Number(action.groupID)
+                ),
+            ),
+          },
+        },
+      };
+    }
+
+    case actions.MQTT_GROUP_MEMBER_ADDED: {
+      const loaded = state.GetPrivateGroupMembers?.GetPrivateGroupMembersResponse;
+      const users = loaded?.groupUsers;
+      const added = action.members || [];
+      if (!Array.isArray(users) || users.length === 0 || added.length === 0) {
+        return state;
+      }
+      const sample = users[0];
+      const groupID = Number(added[0].groupID);
+      // only when the group whose info is loaded is the one that changed
+      const sameGroup =
+        sample.groupID !== undefined && sample.groupID !== null
+          ? Number(sample.groupID) === groupID
+          : sample.name === added[0].groupName;
+      if (!sameGroup) return state;
+
+      const newUsers = added
+        .filter(
+          (member) =>
+            !users.some((user) => Number(user.userID) === Number(member.userID)),
+        )
+        .map((member) => ({
+          ...sample,
+          userID: member.userID,
+          userName: member.userName,
+          groupID: member.groupID,
+          name: member.groupName ?? sample.name,
+        }));
+      if (newUsers.length === 0) return state;
+
+      return {
+        ...state,
+        GetPrivateGroupMembers: {
+          ...state.GetPrivateGroupMembers,
+          GetPrivateGroupMembersResponse: {
+            ...loaded,
+            groupUsers: [...users, ...newUsers],
+          },
+        },
       };
     }
 

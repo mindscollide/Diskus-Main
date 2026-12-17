@@ -195,7 +195,7 @@ const TalkHeader = () => {
   return (
     <>
       {/* <Row className={deleteChat === false ? '' : 'applyBlur'}> */}
-      <Container className='p-0'>
+      <Container className='p-0 mb-2'>
         <Row>
           <Col lg={3} md={3} sm={12}>
             <Select

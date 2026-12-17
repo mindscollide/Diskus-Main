@@ -50,7 +50,7 @@ const PrivateChats = () => {
   const date = new Date();
   //CURRENT DATE TIME UTC
   let currentDateTime = new Date();
-  let changeDateFormatCurrent = moment(currentDateTime).utc();
+  let changeDateFormatCurrent = moment(currentDateTime).utc().locale("en");
   let currentDateTimeUtc = moment(changeDateFormatCurrent).format(
     "YYYYMMDDHHmmss"
   );
@@ -58,7 +58,7 @@ const PrivateChats = () => {
   //YESTERDAY'S DATE
   let yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1); // Subtract 1 day
-  let changeDateFormatYesterday = moment(yesterdayDate).utc();
+  let changeDateFormatYesterday = moment(yesterdayDate).utc().locale("en");
   let yesterdayDateUtc = moment(changeDateFormatYesterday).format("YYYYMMDD");
 
   //Private Messages State
@@ -181,7 +181,7 @@ const PrivateChats = () => {
                 </div>
               </Col>
               <Col lg={10} md={10} sm={10} className="bottom-border">
-                <div className={"chat-block"}>
+                <div className={`chat-block chat-listing${dataItem.notiCount > 0 ? " has-badge" : ""}`}>
                   <p
                     onClick={() => chatClick(dataItem)}
                     className="chat-username m-0"
