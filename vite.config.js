@@ -186,16 +186,22 @@ export default defineConfig(({ mode }) => {
     ],
 
     /**
-     * (2d) STRIP DEBUG OUTPUT FROM PRODUCTION.
+     * (2d) STRIP DEBUG OUTPUT FROM PRODUCTION (and only production).
      *
      * esbuild runs BEFORE the obfuscator, so this has to happen here: once the
      * obfuscator has turned `console.log` into `console[_0x1a2b(3)]`, nothing
      * can recognise and drop it any more. `debugger` is removed; console.log /
      * debug / info are marked pure so the calls go but any side effects in their
      * arguments stay. console.error and console.warn are kept on purpose.
+     *
+     * Only when the build is for the real production environment
+     * (REACT_APP_ENV === "prod": .env.production and .env.pso, the same test
+     * src/commen/disableConsole.js uses). UAT, staging and local builds keep
+     * every console call, so problems there can still be traced from the
+     * browser console.
      */
     esbuild:
-      mode === "production"
+      mode === "production" && process.env.REACT_APP_ENV === "prod"
         ? {
             drop: ["debugger"],
             pure: ["console.log", "console.debug", "console.info"],
