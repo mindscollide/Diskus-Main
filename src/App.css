@@ -4485,6 +4485,10 @@ body[dir="rtl"] .ql-snow.ql-toolbar button,
   font-family: "Comic Sans MS";
 }
 
+.ql-font-Montserrat {
+  font-family: "Montserrat", sans-serif;
+}
+
 .ql-snow .ql-picker.ql-font {
   width: auto !important;
   min-width: 117px;

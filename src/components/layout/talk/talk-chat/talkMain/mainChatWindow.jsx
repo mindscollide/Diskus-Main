@@ -56,11 +56,12 @@ const MainChatWindow = () => {
       <div
         className={ChatBoxActiveFlag === true ? "chatBox height" : "chatBox"}
       >
-        <Container>
           <div className="chat-inner-content">
             {/* <span className="triangle-overlay-chat" />
             <Triangle className="pointer-chat-icon" /> */}
             {HeaderShowStatus === true ? <TalkHeader /> : null}
+            {/* the list screens draw their "Search Chat" input here (TalkSearchPortal), outside the scrolling area */}
+            <div id="talk-search-slot" />
             {/* only the chat list scrolls; the header above and the footer below stay put */}
             <div className="chat-list-scroll">
             {RecentChatsFlag === true ? <RecentChats /> : null}
@@ -75,7 +76,6 @@ const MainChatWindow = () => {
             </div>
             {FooterShowStatus === true ? <TalkFooter /> : null}
           </div>
-        </Container>
       </div>
     </>
   );

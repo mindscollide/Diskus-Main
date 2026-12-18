@@ -848,6 +848,7 @@ const AgendaWise = ({
                   <p
                     className={
                       addAgendaWiseFields.Description.errorStatus &&
+                        addAgendaWiseFields.Description.errorMessage !== "" &&
                         addAgendaWiseFields.Description.value === ""
                         ? ` ${styles["errorNotesMessage"]} `
                         : `${styles["errorNotesMessage_hidden"]}`

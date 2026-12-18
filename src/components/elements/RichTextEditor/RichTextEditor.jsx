@@ -37,7 +37,7 @@ export const EDITOR_FONTS = [
   { value: "comic", label: "Comic Sans MS" },
   { value: "Montserrat", label: "Montserrat" },
 ];
-const DEFAULT_FONT = "impact";
+const DEFAULT_FONT = "Montserrat";
 const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px"];
 const DEFAULT_SIZE = "14px";
 const ALIGNS = ["left", "center", "right", "justify"];

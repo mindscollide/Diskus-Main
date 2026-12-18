@@ -1839,6 +1839,7 @@ const Minutes = () => {
                         <p
                           className={
                             addNoteFields.Description.errorStatus &&
+                              addNoteFields.Description.errorMessage !== "" &&
                               addNoteFields.Description.value === ""
                               ? ` ${styles["errorNotesMessage"]} `
                               : `${styles["errorNotesMessage_hidden"]}`

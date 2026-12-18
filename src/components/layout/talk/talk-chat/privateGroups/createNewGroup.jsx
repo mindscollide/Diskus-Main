@@ -2,9 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Row, Col, Container, Form } from "react-bootstrap";
+import { Row, Col, Form } from "react-bootstrap";
 import { TextField, Button } from "../../../../elements";
-import { Checkbox } from "antd";
+import { Checkbox, Spin } from "antd";
 import {
   GetAllUsers,
   CreatePrivateGroup,
@@ -42,6 +42,9 @@ const CreateNewGroup = () => {
 
   //Current Organization
   let currentOrganizationId = localStorage.getItem("organizationID");
+
+  //true while the CreatePrivateGroup API call is in progress
+  const [isCreating, setIsCreating] = useState(false);
 
   //Create Group Participant Check
   const [noParticipant, setNoParticipant] = useState(false);
@@ -124,10 +127,13 @@ const CreateNewGroup = () => {
   }, [talkStateData?.AllUsers?.AllUsersData?.allUsers]);
 
   const createPrivateGroup = async () => {
+    // already submitting: ignore repeated clicks
+    if (isCreating) return;
     if (groupUsersChecked.length === 0) {
       setNoParticipant(true);
     } else {
       setNoParticipant(false);
+      setIsCreating(true);
       let Data = {
         TalkRequest: {
           UserID: parseInt(currentUserId),
@@ -139,21 +145,25 @@ const CreateNewGroup = () => {
           },
         },
       };
-      await dispatch(CreatePrivateGroup(navigate, Data, t));
+      try {
+        await dispatch(CreatePrivateGroup(navigate, Data, t));
 
-      await dispatch(
-        GetAllUserChats(
-          navigate,
-          parseInt(currentUserId),
-          parseInt(currentOrganizationId),
-          t,
-        ),
-      );
-      dispatch(createGroupScreen(false));
-      dispatch(footerActionStatus(false));
-      dispatch(headerShowHideStatus(true));
-      dispatch(footerShowHideStatus(true));
-      dispatch(privateGroupChatFlag(true));
+        await dispatch(
+          GetAllUserChats(
+            navigate,
+            parseInt(currentUserId),
+            parseInt(currentOrganizationId),
+            t,
+          ),
+        );
+        dispatch(createGroupScreen(false));
+        dispatch(footerActionStatus(false));
+        dispatch(headerShowHideStatus(true));
+        dispatch(footerShowHideStatus(true));
+        dispatch(privateGroupChatFlag(true));
+      } finally {
+        setIsCreating(false);
+      }
     }
   };
 
@@ -167,7 +177,11 @@ const CreateNewGroup = () => {
 
   return (
     <>
-      <Container>
+      {isCreating ? (
+        <div className='talk-loading-overlay'>
+          <Spin size='large' />
+        </div>
+      ) : null}
         <Row className='margin-top-10'>
           <Col lg={11} md={11} sm={12}>
             <div className='new-chat'>
@@ -211,8 +225,6 @@ const CreateNewGroup = () => {
             />
           </Col>
         </Row>
-      </Container>
-      <Container>
         <div className='add-group-members-list'>
           {allUsers !== undefined && allUsers !== null && allUsers.length > 0
             ? allUsers.map((dataItem, index) => {
@@ -265,8 +277,6 @@ const CreateNewGroup = () => {
               })
             : null}
         </div>
-      </Container>
-      <Container>
         <Row>
           <Col className='text-center'>
             {noParticipant === true ? (
@@ -278,10 +288,10 @@ const CreateNewGroup = () => {
               className=' Ok-btn forward-user'
               text={t("Create-Group")}
               onClick={createPrivateGroup}
+              disableBtn={isCreating}
             />
           </Col>
         </Row>
-      </Container>
     </>
   );
 };

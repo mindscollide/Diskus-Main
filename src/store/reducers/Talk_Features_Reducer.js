@@ -31,6 +31,23 @@ const talkFeatureReducer = (state = initialState, action) => {
   switch (action.type) {
     //CHAT FILTER GLOBAL STATES
     case actions.RECENT_CHAT_FLAG: {
+      // The chat lists (Recent / Private chats / Private groups / Starred /
+      // Blocked / Shout all) are alternatives: showing Recent Chats must turn
+      // the others off. Several callers (opening Talk, Groups, Committee,
+      // meeting chat buttons) only dispatch recentChatFlag(true); with another
+      // list left on, both lists were rendered on top of each other (e.g. the
+      // "No private groups" image behind Recent Chats).
+      if (action.response === true) {
+        return {
+          ...state,
+          RecentChatsFlag: true,
+          PrivateChatsFlag: false,
+          PrivateGroupChatsFlag: false,
+          StarredMessageFlag: false,
+          BlockedUsersFlag: false,
+          ShoutAllMessageFlag: false,
+        };
+      }
       return {
         ...state,
         RecentChatsFlag: action.response,

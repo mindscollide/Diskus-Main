@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import data from "@emoji-mart/data";
 import Picker from "@emoji-mart/react";
 import moment from "moment";
-import { Row, Col, Container, Form, Dropdown } from "react-bootstrap";
+import { Row, Col, Container, Form } from "react-bootstrap";
 import { Checkbox, Tooltip, Spin, Popover } from "antd";
 import {
   oneToOneMessages,
@@ -103,6 +103,22 @@ const ChatMainBody = ({ chatMessageClass }) => {
   const navigate = useNavigate();
   const [show, SnackBar] = useSnackbar();
   const [openPopOver , setOpenPopover] = useState(false)
+  // message whose options popover (the arrow on a message) is open
+  const [openMessageMenuID, setOpenMessageMenuID] = useState(null);
+  // The menu opens on click and closes once the mouse leaves both the arrow
+  // and the menu. The short delay lets the mouse travel from the arrow into
+  // the menu without closing it.
+  const messageMenuCloseTimer = useRef(null);
+  const cancelMessageMenuClose = () => {
+    clearTimeout(messageMenuCloseTimer.current);
+  };
+  const closeMessageMenuSoon = () => {
+    clearTimeout(messageMenuCloseTimer.current);
+    messageMenuCloseTimer.current = setTimeout(
+      () => setOpenMessageMenuID(null),
+      120,
+    );
+  };
   let currentUserId = localStorage.getItem("userID");
 
   let currentOrganizationId = localStorage.getItem("organizationID");
@@ -2298,53 +2314,46 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                 messageData.messageID
                                               ]
                                             }>
-                                            <Dropdown className='ChatsOneToOneDropDownSender border-none'>
-                                              <Dropdown.Toggle id='dropdown-basic'>
-                                                <img
-                                                  draggable='false'
-                                                  className='dropdown-icon'
-                                                  src={DropDownIcon}
-                                                  alt=''
-                                                />
-                                              </Dropdown.Toggle>
-                                              <Dropdown.Menu
-                                                className={
-                                                  isLastMessage
-                                                    ? "dropdown-menu-upwardsSender"
-                                                    : "ChatsOneToOneDropDownMenuSender"
-                                                }>
-                                                <>
-                                                  <Dropdown.Item
+                                            <Popover
+  trigger='click'
+  open={openMessageMenuID === messageData.messageID}
+  onOpenChange={(visible) =>
+    setOpenMessageMenuID(visible ? messageData.messageID : null)
+  }
+  placement={isLastMessage ? "top" : "bottom"}
+  overlayClassName='talkChatBox_threeDots'
+  showArrow={false}
+  content={<div className='talk-popover-menu' onClick={() => setOpenMessageMenuID(null)} onMouseEnter={cancelMessageMenuClose} onMouseLeave={closeMessageMenuSoon}><div className='talk-popover-item'
                                                     onClick={() =>
                                                       replyFeatureHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                     {t("Reply")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={
                                                       forwardFeatureHandler
                                                     }>
                                                     {t("Forward")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       deleteFeatureHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                     {t("Delete-for-me")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       messageInfoHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                     {t("Message-Info")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       markUnmarkStarMessageHandler(
                                                         messageData,
@@ -2359,10 +2368,18 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                     ) : (
                                                       <>{t("Unstar-Message")}</>
                                                     )}
-                                                  </Dropdown.Item>
-                                                </>
-                                              </Dropdown.Menu>
-                                            </Dropdown>
+                                                  </div></div>}>
+  <div onMouseLeave={closeMessageMenuSoon} className='dropdown ChatsOneToOneDropDownSender border-none'>
+    <button type='button' id='dropdown-basic' className='dropdown-toggle btn btn-primary'>
+                                                <img
+                                                  draggable='false'
+                                                  className='dropdown-icon'
+                                                  src={DropDownIcon}
+                                                  alt=''
+                                                />
+                                              </button>
+  </div>
+</Popover>
                                           </div>
                                           {messageData.frMessages ===
                                           "Direct Message" ? (
@@ -2741,61 +2758,46 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                               messageData.messageID
                                             ]
                                           }>
-                                          <Dropdown className='ChatsOneToOneDropDownReciever border-none'>
-                                            <Dropdown.Toggle id='ChatsOneToOneDropDownRecieverToggle'>
-                                              <img
-                                                draggable='false'
-                                                className='dropdown-icon'
-                                                src={DropDownIcon}
-                                                alt=''
-                                              />
-                                            </Dropdown.Toggle>
-                                            <Dropdown.Menu
-                                              className={
-                                                isLastMessage
-                                                  ? "dropdown-menu-upwardsReciever"
-                                                  : "ChatsOneToOneDropDownMenuReciever"
-                                              }
-                                              popperConfig={{
-                                                modifiers: [
-                                                  {
-                                                    name: "flip",
-                                                    enabled: false,
-                                                  },
-                                                ],
-                                              }}>
-                                              <>
-                                                <Dropdown.Item
+                                          <Popover
+  trigger='click'
+  open={openMessageMenuID === messageData.messageID}
+  onOpenChange={(visible) =>
+    setOpenMessageMenuID(visible ? messageData.messageID : null)
+  }
+  placement={isLastMessage ? "top" : "bottom"}
+  overlayClassName='talkChatBox_threeDots'
+  showArrow={false}
+  content={<div className='talk-popover-menu' onClick={() => setOpenMessageMenuID(null)} onMouseEnter={cancelMessageMenuClose} onMouseLeave={closeMessageMenuSoon}><div className='talk-popover-item'
                                                   onClick={() =>
                                                     replyFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Reply")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={
                                                     forwardFeatureHandler
                                                   }>
                                                   {t("Forward")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     deleteFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Delete-for-me")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     messageInfoHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Message-Info")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     markUnmarkStarMessageHandler(
                                                       messageData,
@@ -2809,10 +2811,18 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                   ) : (
                                                     <>{t("Unstar-Message")}</>
                                                   )}
-                                                </Dropdown.Item>
-                                              </>
-                                            </Dropdown.Menu>
-                                          </Dropdown>
+                                                </div></div>}>
+  <div onMouseLeave={closeMessageMenuSoon} className='dropdown ChatsOneToOneDropDownReciever border-none'>
+    <button type='button' id='ChatsOneToOneDropDownRecieverToggle' className='dropdown-toggle btn btn-primary'>
+                                              <img
+                                                draggable='false'
+                                                className='dropdown-icon'
+                                                src={DropDownIcon}
+                                                alt=''
+                                              />
+                                            </button>
+  </div>
+</Popover>
                                         </div>
                                         {messageData.frMessages ===
                                           "Direct Message" ||
@@ -3007,53 +3017,46 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                               messageData.messageID
                                             ]
                                           }>
-                                          <Dropdown className='border-none'>
-                                            <Dropdown.Toggle id='dropdown-basic'>
-                                              <img
-                                                draggable='false'
-                                                className='dropdown-icon'
-                                                src={DropDownIcon}
-                                                alt=''
-                                              />
-                                            </Dropdown.Toggle>
-                                            <Dropdown.Menu
-                                              className={
-                                                isLastMessage
-                                                  ? "dropdown-menu-upwards"
-                                                  : ""
-                                              }>
-                                              <>
-                                                <Dropdown.Item
+                                          <Popover
+  trigger='click'
+  open={openMessageMenuID === messageData.messageID}
+  onOpenChange={(visible) =>
+    setOpenMessageMenuID(visible ? messageData.messageID : null)
+  }
+  placement={isLastMessage ? "top" : "bottom"}
+  overlayClassName='talkChatBox_threeDots'
+  showArrow={false}
+  content={<div className='talk-popover-menu' onClick={() => setOpenMessageMenuID(null)} onMouseEnter={cancelMessageMenuClose} onMouseLeave={closeMessageMenuSoon}><div className='talk-popover-item'
                                                   onClick={() =>
                                                     replyFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Reply")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={
                                                     forwardFeatureHandler
                                                   }>
                                                   {t("Forward")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     deleteFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Delete-for-me")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     messageInfoHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Message-Info")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     markUnmarkStarMessageHandler(
                                                       messageData,
@@ -3067,10 +3070,18 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                   ) : (
                                                     <>{t("Unstar-Message")}</>
                                                   )}
-                                                </Dropdown.Item>
-                                              </>
-                                            </Dropdown.Menu>
-                                          </Dropdown>
+                                                </div></div>}>
+  <div onMouseLeave={closeMessageMenuSoon} className='dropdown border-none'>
+    <button type='button' id='dropdown-basic' className='dropdown-toggle btn btn-primary'>
+                                              <img
+                                                draggable='false'
+                                                className='dropdown-icon'
+                                                src={DropDownIcon}
+                                                alt=''
+                                              />
+                                            </button>
+  </div>
+</Popover>
                                         </div>
                                         {messageData.frMessages ===
                                           "Direct Message" ||
@@ -3294,53 +3305,46 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                               messageData.messageID
                                             ]
                                           }>
-                                          <Dropdown className='border-none'>
-                                            <Dropdown.Toggle id='dropdown-basic'>
-                                              <img
-                                                draggable='false'
-                                                className='dropdown-icon'
-                                                src={DropDownIcon}
-                                                alt=''
-                                              />
-                                            </Dropdown.Toggle>
-                                            <Dropdown.Menu
-                                              className={
-                                                isLastMessage
-                                                  ? "dropdown-menu-upwards"
-                                                  : ""
-                                              }>
-                                              <>
-                                                <Dropdown.Item
+                                          <Popover
+  trigger='click'
+  open={openMessageMenuID === messageData.messageID}
+  onOpenChange={(visible) =>
+    setOpenMessageMenuID(visible ? messageData.messageID : null)
+  }
+  placement={isLastMessage ? "top" : "bottom"}
+  overlayClassName='talkChatBox_threeDots'
+  showArrow={false}
+  content={<div className='talk-popover-menu' onClick={() => setOpenMessageMenuID(null)} onMouseEnter={cancelMessageMenuClose} onMouseLeave={closeMessageMenuSoon}><div className='talk-popover-item'
                                                   onClick={() =>
                                                     replyFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Reply")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={
                                                     forwardFeatureHandler
                                                   }>
                                                   {t("Forward")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     deleteFeatureHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                 {t("Delete-for-me")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     messageInfoHandler(
                                                       messageData,
                                                     )
                                                   }>
                                                   {t("Message-Info")}
-                                                </Dropdown.Item>
-                                                <Dropdown.Item
+                                                </div>
+                                                <div className='talk-popover-item'
                                                   onClick={() =>
                                                     markUnmarkStarMessageHandler(
                                                       messageData,
@@ -3354,10 +3358,18 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                   ) : (
                                                     <>{t("Unstar-Message")}</>
                                                   )}
-                                                </Dropdown.Item>
-                                              </>
-                                            </Dropdown.Menu>
-                                          </Dropdown>
+                                                </div></div>}>
+  <div onMouseLeave={closeMessageMenuSoon} className='dropdown border-none'>
+    <button type='button' id='dropdown-basic' className='dropdown-toggle btn btn-primary'>
+                                              <img
+                                                draggable='false'
+                                                className='dropdown-icon'
+                                                src={DropDownIcon}
+                                                alt=''
+                                              />
+                                            </button>
+  </div>
+</Popover>
                                         </div>
                                         {messageData.frMessages ===
                                           "Direct Message" ||
@@ -3533,53 +3545,46 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                 messageData.messageID
                                               ]
                                             }>
-                                            <Dropdown className='border-none'>
-                                              <Dropdown.Toggle id='dropdown-basic'>
-                                                <img
-                                                  draggable='false'
-                                                  className='dropdown-icon'
-                                                  src={DropDownIcon}
-                                                  alt=''
-                                                />
-                                              </Dropdown.Toggle>
-                                              <Dropdown.Menu
-                                                className={
-                                                  isLastMessage
-                                                    ? "dropdown-menu-upwards"
-                                                    : ""
-                                                }>
-                                                <>
-                                                  <Dropdown.Item
+                                            <Popover
+  trigger='click'
+  open={openMessageMenuID === messageData.messageID}
+  onOpenChange={(visible) =>
+    setOpenMessageMenuID(visible ? messageData.messageID : null)
+  }
+  placement={isLastMessage ? "top" : "bottom"}
+  overlayClassName='talkChatBox_threeDots'
+  showArrow={false}
+  content={<div className='talk-popover-menu' onClick={() => setOpenMessageMenuID(null)} onMouseEnter={cancelMessageMenuClose} onMouseLeave={closeMessageMenuSoon}><div className='talk-popover-item'
                                                     onClick={() =>
                                                       replyFeatureHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                     {t("Reply")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={
                                                       forwardFeatureHandler
                                                     }>
                                                     {t("Forward")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       deleteFeatureHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                         {t("Delete-for-me")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       messageInfoHandler(
                                                         messageData,
                                                       )
                                                     }>
                                                     {t("Message-Info")}
-                                                  </Dropdown.Item>
-                                                  <Dropdown.Item
+                                                  </div>
+                                                  <div className='talk-popover-item'
                                                     onClick={() =>
                                                       markUnmarkStarMessageHandler(
                                                         messageData,
@@ -3594,10 +3599,18 @@ const ChatMainBody = ({ chatMessageClass }) => {
                                                     ) : (
                                                       <>{t("Unstar-Message")}</>
                                                     )}
-                                                  </Dropdown.Item>
-                                                </>
-                                              </Dropdown.Menu>
-                                            </Dropdown>
+                                                  </div></div>}>
+  <div onMouseLeave={closeMessageMenuSoon} className='dropdown border-none'>
+    <button type='button' id='dropdown-basic' className='dropdown-toggle btn btn-primary'>
+                                                <img
+                                                  draggable='false'
+                                                  className='dropdown-icon'
+                                                  src={DropDownIcon}
+                                                  alt=''
+                                                />
+                                              </button>
+  </div>
+</Popover>
                                           </div>
                                           {messageData.frMessages ===
                                             "Direct Message" ||

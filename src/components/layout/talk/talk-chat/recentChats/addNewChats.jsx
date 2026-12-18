@@ -147,7 +147,7 @@ const AddNewChat = () => {
 
   return (
     <>
-      <Container>
+      <Container className='new-conversation-head'>
         <Row className='margin-top-10'>
           <Col lg={11} md={11} sm={12}>
             <div className='new-chat'>
@@ -176,7 +176,7 @@ const AddNewChat = () => {
           </Col>
         </Row>
       </Container>
-      <Container>
+      <Container className='new-conversation-list'>
         {allUsers !== undefined && allUsers !== null && allUsers.length > 0
           ? allUsers
               .sort((a, b) => a.fullName.localeCompare(b.fullName))

@@ -19,7 +19,7 @@ const SecurityEncryption = () => {
     <Row className="encryption-box">
       <Col lg={12} md={12} sm={12} className="text-end">
         <span style={{ cursor: 'pointer' }} onClick={closeSecurityDialogue}>
-          <img draggable="false" src={CrossIcon} style={{ width: '10px' }} />
+          <img draggable="false" src={CrossIcon} style={{ width: '10px' }} alt="close-icon" />
         </span>
       </Col>
       <Col lg={12} md={12} sm={12}>
@@ -32,7 +32,7 @@ const SecurityEncryption = () => {
               <p className="level">{t('NIAP-+-PQC')}</p>
               <span className="securityicon-box">
                 {' '}
-                <img draggable="false" src={SecurityIconMessasgeBox} style={{ width: '17px' }} />
+                <img draggable="false" src={SecurityIconMessasgeBox} style={{ width: '17px' }} alt="security-icon" />
               </span>
             </Col>
           </Row>

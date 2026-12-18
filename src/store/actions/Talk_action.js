@@ -2871,12 +2871,12 @@ const CreatePrivateGroup = (navigate, object, t) => {
     let form = new FormData();
     form.append("RequestMethod", createTalkPrivateGroup.RequestMethod);
     form.append("RequestData", JSON.stringify(object));
-    axiosInstance
+    return axiosInstance
       .post(talkApi, form)
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(CreatePrivateGroup(navigate, object, t));
+          await dispatch(CreatePrivateGroup(navigate, object, t));
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (

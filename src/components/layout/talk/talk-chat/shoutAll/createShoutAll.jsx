@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Row, Col, Container, Form } from "react-bootstrap";
+import { Row, Col, Form } from "react-bootstrap";
 import { TextField, Button } from "../../../../elements";
 import { Checkbox } from "antd";
 import {
@@ -157,7 +157,6 @@ const CreateNewShoutAll = () => {
 
   return (
     <>
-      <Container>
         <Row className="margin-top-10">
           <Col lg={11} md={11} sm={12}>
             <div className="new-chat">
@@ -204,8 +203,6 @@ const CreateNewShoutAll = () => {
             />
           </Col>
         </Row>
-      </Container>
-      <Container>
         <div className="add-group-members-list">
           {allUsers !== undefined && allUsers !== null && allUsers.length > 0
             ? allUsers.map((dataItem, index) => {
@@ -266,8 +263,6 @@ const CreateNewShoutAll = () => {
               })
             : null}
         </div>
-      </Container>
-      <Container>
         <Row>
           <Col className="text-center">
             {noParticipant === true ? (
@@ -282,7 +277,6 @@ const CreateNewShoutAll = () => {
             />
           </Col>
         </Row>
-      </Container>
     </>
   );
 };

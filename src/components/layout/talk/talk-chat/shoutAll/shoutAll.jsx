@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import TalkSearchPortal from "../TalkSearchPortal";
 import { useDispatch, useSelector } from "react-redux";
 import { Row, Col } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
@@ -125,21 +126,23 @@ const ShoutAll = () => {
   return (
     <>
       {talkFeatureStates.GlobalChatsSearchFlag === true ? (
-        <Row>
-          <Col lg={12} md={12} sm={12}>
-            <TextField
-              maxLength={200}
-              applyClass="form-control2"
-              name="Name"
-              change={(e) => {
-                searchChat(e.target.value);
-              }}
-              value={searchChatValue}
-              placeholder={t("Search-Chat")}
-              labelclass={"d-none"}
-            />
-          </Col>
-        </Row>
+        <TalkSearchPortal>
+          <Row>
+            <Col lg={12} md={12} sm={12}>
+              <TextField
+                maxLength={200}
+                applyClass="form-control2"
+                name="Name"
+                change={(e) => {
+                  searchChat(e.target.value);
+                }}
+                value={searchChatValue}
+                placeholder={t("Search-Chat")}
+                labelclass={"d-none"}
+              />
+            </Col>
+          </Row>
+        </TalkSearchPortal>
       ) : null}
       {shoutAllData !== undefined &&
       shoutAllData !== null &&
