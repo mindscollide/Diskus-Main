@@ -1116,7 +1116,10 @@ body[dir="rtl"] .dataroom_searchinput2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 120px;
+  /* block + 100% so the ellipsis works inside the table cell (a plain inline span ignores width/overflow and the name spilled over the next column) */
+  display: block;
+  width: 100%;
+  max-width: 100%;
 }
 .crossIcon {
   display: none !important;

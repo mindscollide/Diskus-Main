@@ -2409,9 +2409,9 @@ const DataRoom = () => {
       title: t("Owner"),
       dataIndex: "owner",
       key: "owner",
-      width: "90px",
+      width: "130px",
       render: (text, record) => {
-        return <span className={styles["ownerName"]}>{text}</span>;
+        return (<span className={styles["ownerName"]} title={text}>{text}</span>);
       },
     },
     {

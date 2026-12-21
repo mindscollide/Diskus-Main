@@ -615,6 +615,9 @@ const ViewSignatureDocument = () => {
           "notesPanel",
           "outlinesPanelButton",
           "annotationPopup",
+          "annotationDeleteButton",
+          "annotationCommentButton",
+          "annotationStyleEditButton",
           "contextMenuPopup",
           "richTextPopup",
           "textPopup",
@@ -622,6 +625,38 @@ const ViewSignatureDocument = () => {
           "searchPanelToggle",
           "notesPanelToggle",
         ]);
+
+        // ── No selection / focus border on this read-only screen ──────────
+        //
+        // Clicking a signature (or any field) draws a selection border around
+        // it and focuses the widget element, which adds an outline. Nothing
+        // can be edited here, so selection is undone straight away and the
+        // focus outline inside the viewer iframe is switched off. Cosmetic only.
+        annotationManager.addEventListener(
+          "annotationSelected",
+          (annotations, action) => {
+            if (action === "selected") {
+              annotationManager.deselectAllAnnotations();
+            }
+          },
+        );
+        try {
+          const iframeDoc = UI.iframeWindow?.document;
+          if (iframeDoc?.head) {
+            const noFocusStyle = iframeDoc.createElement("style");
+            noFocusStyle.textContent = `
+              [id^="pageWidgetContainer"] *:focus,
+              [id^="pageWidgetContainer"] *:focus-visible,
+              [id^="pageWidgetContainer"] *:focus-within {
+                outline: none !important;
+                box-shadow: none !important;
+              }
+            `;
+            iframeDoc.head.appendChild(noFocusStyle);
+          }
+        } catch {
+          /* cosmetic only */
+        }
 
         // ── Document loaded ───────────────────────────────────────────────
         documentViewer.addEventListener("documentLoaded", async () => {
@@ -710,6 +745,16 @@ const ViewSignatureDocument = () => {
             } catch (error) {
               console.error("src/container/DataRoom/SignatureFlow/ViewSIgnatureDocument/ViewSignatureDocument.js:", error);
             }
+          }
+
+          // This screen is read-only, so the light-blue "form field
+          // highlighting" Apryse paints behind every field (the box around a
+          // signature that is already signed) only adds noise: there is nothing
+          // left to fill in. Purely visual - no annotation or field is touched.
+          try {
+            annotationManager.getFieldManager().disableWidgetHighlighting();
+          } catch {
+            /* cosmetic only - never block the document */
           }
 
           documentViewer.refreshAll();
