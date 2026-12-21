@@ -3,7 +3,7 @@
   bottom: 0;
   right: 85px;
   width: 325px;
-  height: 87.3vh;
+  height: auto;
   background: #fff;
   border: 3px solid #4adede;
   overflow: hidden auto;
@@ -315,7 +315,6 @@ span.user-active-status.offline {
   position: relative;
 }
 
-
 p.chat-message.m-0 {
   font-size: 14px;
   color: #5a5a5a;
@@ -352,15 +351,15 @@ span.triangle-overlay-chat {
   z-index: 9999999999;
   position: absolute;
   padding: 14px;
-  height: 93%;
+  /* pinned to the panel's top and bottom so it always fills it (any zoom / screen height); own scroll when the text does not fit */
+  top: 0;
+  bottom: 0;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   width: 100%;
   border-radius: 3px;
   display: block;
-  margin-top: 5px;
-  /* if the text is longer than the box (short screens, big font, Arabic) the
-     box scrolls on its own instead of cutting the text off */
-  overflow-x: hidden;
-  overflow-y: auto;
 }
 
 .encryption-message {
@@ -549,8 +548,9 @@ body[dir="rtl"] .chat-box-icons {
   display: flex;
   border-radius: 4px;
   position: fixed;
-  top: 88%;
-  right: 8%;
+  /* anchored to the panel's corner (panel: right 85px, 3px border) so it stays inside at any zoom */
+  bottom: 20px;
+  right: 105px;
   border: none !important;
   cursor: pointer;
   z-index: 99999999;
@@ -726,7 +726,7 @@ body[dir="rtl"] .chatBox {
   bottom: 0;
   right: auto;
   width: 325px;
-  height: 88.5vh;
+  height: auto;
   background: #fff;
   border: 1px solid #4cd7de;
   overflow: hidden auto;
@@ -1563,6 +1563,7 @@ p.chat-username.blocked-users {
 
 .Ok-btn.forward-user {
   margin-top: 0 !important;
+  white-space: nowrap;
 }
 
 .chat-profile-icon.starred-message {
@@ -2279,7 +2280,6 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   padding: 12px 5px !important;
 }
 
-
 /* ── Chat list row options menu (⋮) — see ChatRowMenu.jsx ───────────────────
    Logical properties (inset-inline-end) keep it at the end of the row in both
    English and Arabic, so it needs none of the old per-direction margin hacks. */
@@ -2342,7 +2342,6 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   color: #6d7274;
 }
 
-
 .chat-row-menu__toggle {
   width: 28px;
   height: 28px;
@@ -2355,7 +2354,9 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   color: #5a5a5a;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
 }
 
 .single-chat:hover .chat-row-menu__toggle,
@@ -2494,16 +2495,11 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
    (filter + search icons) stays at the top and the list area takes the rest. */
 .chatBox:has(.chat-list-scroll) {
   overflow: hidden;
-}
-
-.chatBox:has(.chat-list-scroll) > .container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
+  padding: 0 10px;
 }
 
 .chatBox:has(.chat-list-scroll) .chat-inner-content {
-  flex: 1;
+  height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -2520,10 +2516,10 @@ body[dir="rtl"] .ChatsOneToOneDropDownRecieverToggle button {
   /* chat rows have a -5px side margin, so this has to be larger than the left
      side to leave a visible gap before the scrollbar */
   padding-inline-end: 30px;
-  /* the Bootstrap container around the panel has 12px side padding; pull the
+  /* the panel (.chatBox) has 10px side padding; pull the
      scroll area over it so the scrollbar sits flush against the panel's
      right edge (the extra padding above keeps the rows where they were) */
-  margin-inline-end: -12px;
+  margin-inline-end: -10px;
 }
 
 .chat-list-scroll::-webkit-scrollbar {
@@ -2543,21 +2539,213 @@ body[dir="rtl"] .chat-listing p.chat-date {
   font-size: 0.8em;
 }
 
-/* Soft shadow under the Talk header (filter + icons). The header is not part of
-   the scrolling list, so the list slides under its lower edge. A zero-height
-   sticky ::before at the top of the scroll area casts the shadow over the
-   rows. (It must NOT be done by making the header container position:relative:
-   the red encryption box (.encryption-box, position:absolute, height:93%) is
-   rendered inside the header, and would then size itself to the header
-   instead of the whole panel.) */
-.chat-list-scroll::before {
-  content: "";
-  display: block;
-  position: sticky;
-  top: 0;
-  height: 0;
-  margin-inline: -8px;
-  z-index: 2;
-  pointer-events: none;
-  box-shadow: 0 0 8px 1px rgba(0, 0, 0, 0.16);
+/* Create a Group: user list rows.
+   Long names used to wrap onto a second line and run into the company text,
+   which was absolutely positioned at a fixed top. Name and company are now
+   stacked normally; the name stays on one line with an ellipsis. */
+.add-group-members-list .group-add-user {
+  height: auto !important;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 5px;
+  margin-inline-start: 4px;
+}
+
+.add-group-members-list .group-add-user p.chat-username-group {
+  margin-top: 0 !important;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.add-group-members-list .group-add-user span {
+  position: static;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* less side padding in the list: the Bootstrap container (12px) plus the row
+   and column gutters stacked up to a wide empty margin */
+.add-group-members-list {
+  padding-inline: 0;
+}
+
+.add-group-members-list .single-user > [class*="col-"] {
+  padding-inline: 4px;
+}
+
+.add-group-members-list label.ant-checkbox-wrapper.chat-message-checkbox-group {
+  margin-inline-start: 0;
+  top: 8px;
+}
+
+/* User pick lists (Create Group / Create Shout All / Edit Group): rows are
+   clicked to tick users, so a double click or fast clicking must not select
+   (highlight) the name text. */
+.add-group-members-list,
+.users-list-groupinfo {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Group info member rows: the name column used to be a fixed half of the row,
+   so a long name wrapped onto several lines. The name column now takes the
+   free space (the "Admin" label only as much as it needs) and a name that
+   still does not fit is cut with an ellipsis. */
+.group-info-name-col {
+  min-width: 0;
+}
+
+.group-info-name-col .groupinfo-groupusersname {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-info-name-col .chat-profile-icon_group {
+  flex-shrink: 0;
+}
+
+.groupinfo-admin_group {
+  white-space: nowrap;
+}
+
+/* Edit group member rows: a long name wrapped onto several lines. One line
+   with an ellipsis instead; min-width:0 lets the flex item shrink. */
+.users-groupinfo p.groupinfo-groupusersname {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.users-groupinfo .chat-profile-icon.groupinfo,
+.users-groupinfo .group-edit-users-add {
+  flex-shrink: 0;
+}
+
+/* New Conversation screen: the search box sat right on top of the first row,
+   the avatar touched the name, and the name was pushed down with a fixed
+   margin. Rows are now vertically centred with a gap after the avatar. */
+.new-conversation-head,
+.new-conversation-list {
+  padding-inline: 0;
+}
+
+.new-conversation-head .form-control2 {
+  margin-bottom: 4px;
+}
+
+.new-conversation-list {
+  margin-top: 12px;
+}
+
+.new-conversation-list .single-chat.row {
+  align-items: center;
+  margin: 0;
+}
+
+.new-conversation-list .chat-profile-icon {
+  width: 42px !important;
+  height: 42px !important;
+  margin: 8px 0;
+}
+
+.new-conversation-list .single-chat .col-sm-10,
+.new-conversation-list .single-chat [class*='col-10'] {
+  padding-inline-start: 18px;
+}
+
+.new-conversation-list .chat-block.add-user-section {
+  height: 58px !important;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.new-conversation-list .chat-block.add-user-section p.chat-username {
+  margin: 0 !important;
+  padding-inline-end: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The "Search Chat" input is drawn into #talk-search-slot (TalkSearchPortal),
+   between the header and the scrolling list, so it does not scroll with the
+   chats. The slot is empty (no height) while search is closed. */
+#talk-search-slot:empty {
+  display: none;
+}
+
+#talk-search-slot .row input {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+/* Message options menu (Reply / Forward / Delete / Info / Star): same look as
+   the chat header menu (.talk-popover-menu): 14px items, a light divider
+   between items, soft hover, no divider after the last one. */
+[class*="ChatsOneToOneDropDownMenu"].dropdown-menu,
+[class*="dropdown-menu-upwards"].dropdown-menu {
+  /* same box as the header's antd popover (.talkChatBox_threeDots) */
+  min-width: 150px;
+  padding: 12px 5px;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  box-shadow:
+    0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    0 3px 6px -4px rgba(0, 0, 0, 0.12),
+    0 9px 28px 8px rgba(0, 0, 0, 0.05);
+}
+
+[class*="ChatsOneToOneDropDownMenu"] .dropdown-item,
+[class*="dropdown-menu-upwards"] .dropdown-item {
+  padding: 2px 12px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.88);
+  border-bottom: 1px solid #eee;
+  background: transparent;
+}
+
+[class*="ChatsOneToOneDropDownMenu"] .dropdown-item:hover,
+[class*="dropdown-menu-upwards"] .dropdown-item:hover {
+  background-color: #f5f5f5;
+}
+
+[class*="ChatsOneToOneDropDownMenu"] .dropdown-item:last-child,
+[class*="dropdown-menu-upwards"] .dropdown-item:last-child {
+  border-bottom: none;
+}
+
+/* while the red encryption box is open only the box scrolls, not the panel behind it */
+.chatBox:has(.encryption-box),
+.chatBox:has(.encryption-box) .chat-list-scroll,
+.chatBox:has(.encryption-box) .chat-inner-content {
+  overflow: hidden !important;
+}
+
+/* Loading overlay over the whole Talk panel (e.g. while a group is being created):
+   blocks clicks and shows a centred spinner. */
+.talk-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9999999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.chatBox:has(.talk-loading-overlay) {
+  overflow: hidden !important;
 }

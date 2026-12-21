@@ -163,10 +163,7 @@ const GroupInfoPanel = ({
               return (
                 <Row className='mb-2 border-bottom'>
                   <Col
-                    lg={6}
-                    md={6}
-                    sm={12}
-                    className='d-flex align-items-center justify-content-start gap-2'>
+                    className='d-flex align-items-center justify-content-start gap-2 group-info-name-col'>
                     <span className='chat-profile-icon_group'>
                       <img
                         draggable='false'
@@ -181,9 +178,7 @@ const GroupInfoPanel = ({
                     </span>
                   </Col>
                   <Col
-                    lg={6}
-                    md={6}
-                    sm={12}
+                    xs='auto'
                     className='d-flex align-items-center justify-content-end'>
                     <div>
                       {dataItem.adminUser === dataItem.userID ? (

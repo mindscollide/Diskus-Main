@@ -195,36 +195,36 @@ const TalkHeader = () => {
   return (
     <>
       {/* <Row className={deleteChat === false ? '' : 'applyBlur'}> */}
-      <Container className='p-0 mb-2'>
-        <Row>
-          <Col lg={3} md={3} sm={12}>
-            <Select
-              options={chatFilterOptions}
-              onChange={chatFilterHandler}
-              className='chatFilter'
-              popupClassName='talk-chat-filter'
-              value={chatFilterName}
-            />
-          </Col>
-          <Col lg={6} md={6} sm={12}></Col>
-          <Col lg={1} md={1} sm={12} className='p-0'></Col>
-          <Col lg={1} md={1} sm={12} className='p-0'>
-            <div className='chat-icons'>
-              <span style={{ cursor: "pointer" }} onClick={securityDialogue}>
-                <img
-                  draggable='false'
-                  src={SecurityIcon}
-                  className='img-cover'
-                />
-              </span>
-            </div>
-          </Col>
-          <Col lg={1} md={1} sm={12} className='p-0'>
-            <div className='chat-icons' onClick={activateGlobalSearch}>
-              <img draggable='false' src={SearchIcon} className='img-cover' />
-            </div>
-          </Col>
-          {/* <Col lg={1} md={1} sm={12} className="p-0">
+      <Row className="mb-2">
+        <Col lg={3} md={3} sm={12}>
+          <Select
+            options={chatFilterOptions}
+            onChange={chatFilterHandler}
+            className='chatFilter'
+            popupClassName='talk-chat-filter'
+            value={chatFilterName}
+          />
+        </Col>
+        <Col lg={6} md={6} sm={12}></Col>
+        <Col lg={1} md={1} sm={12} className='p-0'></Col>
+        <Col lg={1} md={1} sm={12} className='p-0'>
+          <div className='chat-icons'>
+            <span style={{ cursor: "pointer" }} onClick={securityDialogue}>
+              <img
+                alt="security-icon"
+                draggable='false'
+                src={SecurityIcon}
+                className='img-cover'
+              />
+            </span>
+          </div>
+        </Col>
+        <Col lg={1} md={1} sm={12} className='p-0'>
+          <div className='chat-icons' onClick={activateGlobalSearch}>
+            <img draggable='false' src={SearchIcon} alt="search-icon" className='img-cover' />
+          </div>
+        </Col>
+        {/* <Col lg={1} md={1} sm={12} className="p-0">
             <div className="chat-icons">
               <img
                 draggable="false"
@@ -233,11 +233,10 @@ const TalkHeader = () => {
               />
             </div>
           </Col> */}
-        </Row>
-        {talkFeatureStates.SecurityEncryption === true ? (
-          <SecurityEncryption />
-        ) : null}
-      </Container>
+      </Row>
+      {talkFeatureStates.SecurityEncryption === true ? (
+        <SecurityEncryption />
+      ) : null}
     </>
   );
 };

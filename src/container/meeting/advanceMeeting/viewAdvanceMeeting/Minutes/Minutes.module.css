@@ -1046,3 +1046,14 @@ body[dir="rtl"] .general-minutes-list {
   border-radius: 20px !important;
   background: #a2a2a2 !important;
 }
+
+/* No error to show: the placeholder <p> (7px) and the row around it (margin-top)
+   left an empty strip between the editor and the Reset/Save buttons. Take them
+   out of the layout until there is a message. */
+.errorNotesMessage_hidden {
+  display: none;
+}
+
+.row.mt-2:has(> div > .errorNotesMessage_hidden) {
+  margin-top: 0 !important;
+}
