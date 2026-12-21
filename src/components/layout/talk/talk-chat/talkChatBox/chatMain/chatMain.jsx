@@ -1597,16 +1597,16 @@ const ChatMainBody = ({ chatMessageClass }) => {
     else closeModal();
   };
 
-  useEffect(() => {
-    if (talkStateData.LeaveGroup.LeaveGroupResponseMessage === "Group-left") {
-      setNotification({
-        notificationShow: true,
-        message: talkStateData.LeaveGroup.LeaveGroupResponseMessage,
-      });
-      setNotificationID(id);
-    }
-    dispatch(ResetLeaveGroupMessage());
-  }, [talkStateData.LeaveGroup.LeaveGroupResponseMessage]);
+  // useEffect(() => {
+  //   if (talkStateData.LeaveGroup.LeaveGroupResponseMessage === "Group-left") {
+  //     setNotification({
+  //       notificationShow: true,
+  //       message: talkStateData.LeaveGroup.LeaveGroupResponseMessage,
+  //     });
+  //     setNotificationID(id);
+  //   }
+  //   dispatch(ResetLeaveGroupMessage());
+  // }, [talkStateData.LeaveGroup.LeaveGroupResponseMessage]);
 
   useEffect(() => {
     if (
