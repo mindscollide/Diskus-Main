@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next"; // Importing translation hook
 import { useDispatch, useSelector } from "react-redux";
 import { Modal, Button } from "../../../../../../components/elements";
-import Close from "./../Images/Close.png";
 import { convertDateToGMTMinute } from "../../../../../../commen/functions/time_formatter";
 import { MeetingPublishedMinutesApi } from "../../../../../../store/actions/Minutes_action";
 import { convertToArabicNumerals } from "../../../../../../commen/functions/regex";
