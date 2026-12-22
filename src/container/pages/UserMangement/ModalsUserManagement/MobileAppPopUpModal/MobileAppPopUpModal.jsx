@@ -20,9 +20,9 @@ const MobileAppPopUpModal = () => {
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     const fallbackLink = isAndroid
-      ? "https://play.google.com/store/apps/details?id=com.axiswork.diskus" // Android Play Store link
+      ? "https://play.google.com/store/apps/details?id=com.tresmark.diskus&pcampaignid=web_share" // Android Play Store link
       : isIOS
-      ? "https://apps.apple.com/us/app/diskus/id6475817410" // iOS App Store link
+      ? "https://apps.apple.com/pk/app/diskus-board/id6776109318" // iOS App Store link
       : "";
 
     window.location.href = fallbackLink;

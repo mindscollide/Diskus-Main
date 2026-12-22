@@ -2456,7 +2456,7 @@ const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
               dispatch(
                 getSharedFolderUser_success(
                   response.data.responseResult,
-                  ""
+                  "",
                   // t("No-record-found"),
                 ),
               );
@@ -2754,9 +2754,7 @@ const checkFileLinkApi = (navigate, t, data) => {
               dispatch(
                 checkFileLink_success(
                   response.data.responseResult,
-                  t(
-                    "Only-allowed-to-my-organization-and-user-not-part-of-organization",
-                  ),
+                  t("Access-denied-please-request-access"),
                 ),
               );
             } else if (
@@ -3721,9 +3719,7 @@ const validateUserAvailibilityEncryptedStringDataRoomApi = (
             dispatch(
               validateUserDataRoomSuccess(
                 response.data.responseResult,
-                t(
-                  "Only-allowed-to-my-organization-and-user-not-part-of-organization",
-                ),
+                t("Access-denied-please-request-access"),
               ),
             );
             if (response.data.responseResult.isAccess) {

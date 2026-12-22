@@ -339,7 +339,8 @@ body[dir="rtl"] .Send_for_approval_btn_active {
 }
 
 .Drop_Down_searchBar_Options {
-  width: 611px !important;
+  /* same width as the search input (the popup is positioned against it) */
+  width: 100% !important;
   height: auto;
   padding: 10px 10px !important;
   background: #fff;

@@ -2999,5 +2999,7 @@
   "Thursday": "الخميس",
   "Friday": "الجمعة",
   "Saturday": "السبت",
-  "Minutes-text": "نص المحضر"
+  "Minutes-text": "نص المحضر",
+"Access-denied-please-request-access": "تم رفض الوصول. يُرجى طلب الوصول"
+  
 }

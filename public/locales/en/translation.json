@@ -3003,5 +3003,6 @@
   "Friday": "Friday",
   "Saturday": "Saturday",
   "Sunday": "Sunday",
-  "Minutes-text": "Minutes Text"
+  "Minutes-text": "Minutes Text",
+  "Access-denied-please-request-access": "Access Denied. Please request access"
 }

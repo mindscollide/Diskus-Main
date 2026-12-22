@@ -1,40 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
-import sharedIcon from "../../../assets/images/shared_icon.svg";
-import folderColor from "../../../assets/images/folder_color.svg";
-import EmptyPNGScreenSearch from "../../../assets/images/EmptySearchPNGDataRoom.png";
-import { LoadingOutlined } from "@ant-design/icons";
-import { Spin } from "antd/lib";
-import { Row, Col } from "react-bootstrap";
-import { Button, Modal, TableToDo } from "../../../components/elements";
-import GridViewDataRoom from "../GridViewDataRoom/GridViewDataRoom";
-import styles from "./searchComponent.module.css";
-import stylesss from "../DataRoom.module.css";
-import {
-  getFileExtension,
-  getIconSource,
-  OptionsDocument,
-  optionsforFile,
-  optionsforFileEditableNonShareable,
-  optionsforFileEditor,
-  optionsforFileViewer,
-  optionsforFolder,
-  optionsforFolderEditableNonShareable,
-  optionsforFolderEditor,
-  optionsforFolderViewer,
-  optionsforPDFandSignatureFlow,
-  optionsLastmodified,
-  optionsLocations,
-  OptionsOwner,
-} from "./option";
-import Select from "react-select";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  _justShowDateformat,
-  dateConverterIntoUTCForDataroom,
-} from "../../../commen/functions/date_formater";
-import DatePicker, { DateObject } from "react-multi-date-picker";
+import { Row, Col } from "react-bootstrap";
+import styles from "./searchComponent.module.css";
 import {
   DataRoomDownloadFileApiFunc,
   DataRoomDownloadFileWithFooterApiFunc,
@@ -44,28 +13,26 @@ import {
   deleteSharedFolderDataroom,
   searchDocumentsAndFoldersApi,
 } from "../../../store/actions/DataRoom_actions";
-import gregorian from "react-date-object/calendars/gregorian";
-import gregorian_ar from "react-date-object/locales/gregorian_ar";
-import gregorian_en from "react-date-object/locales/gregorian_en";
-import InputIcon from "react-multi-date-picker/components/input_icon";
-import InfiniteScroll from "react-infinite-scroll-component";
-import DescendIcon from "../../../assets/images/sortingIcons/SorterIconDescend.png";
-import AscendIcon from "../../../assets/images/sortingIcons/SorterIconAscend.png";
-import ArrowDownIcon from "../../../assets/images/sortingIcons/Arrow-down.png";
-import ArrowUpIcon from "../../../assets/images/sortingIcons/Arrow-up.png";
-import dot from "../../../assets/images/Group 2898.svg";
-import {
-  checkFeatureIDAvailability,
-  fileFormatforSignatureFlow,
-  openDocumentViewer,
-} from "../../../commen/functions/utils";
-import { allAssignessList } from "../../../store/actions/Get_List_Of_Assignees";
-import MenuPopover from "../../../components/elements/popover";
 import {
   getDataAnalyticsCountApi,
   getFilesandFolderDetailsApi,
 } from "../../../store/actions/DataRoom2_actions";
 import { createWorkflowApi } from "../../../store/actions/workflow_actions";
+import { allAssignessList } from "../../../store/actions/Get_List_Of_Assignees";
+import {
+  checkFeatureIDAvailability,
+  openDocumentViewer,
+} from "../../../commen/functions/utils";
+import {
+  buildDefaultSearchFields,
+  buildSearchPayload,
+  getDateRange,
+  getTypeFlags,
+} from "./searchPayload";
+import { getSearchColumns } from "./searchColumns";
+import SearchResultsFilters from "./SearchResultsFilters";
+import SearchResultsList from "./SearchResultsList";
+import CustomDateRangeModal from "./CustomDateRangeModal";
 
 const SearchComponent = ({
   setSearchDataFields,
@@ -76,7 +43,6 @@ const SearchComponent = ({
   setSearchResultFields,
   searchResultsFields,
   setSearchTabOpen,
-  showShareFolderModa,
   showShareFileModal,
   setShowreanmemodal,
   setRenameFolderData,
@@ -93,264 +59,50 @@ const SearchComponent = ({
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const calendRef = useRef();
   const DataRoomReducer = useSelector((state) => state.DataRoomReducer);
   const assignees = useSelector((state) => state.assignees);
   const [searchAllData, setSearchAllData] = useState([]);
   const [sRowsData, setSRowsData] = useState(0);
+  const [totalRecords, setTotalRecords] = useState(0);
   const [customRangeVisible, setCustomRangeVisible] = useState(false);
   const [dateValue, setDateValue] = useState(t("Date-modified"));
-  const [localValue, setLocalValue] = useState(gregorian_en);
-  const [calendarValue, setCalendarValue] = useState(gregorian);
-  // all assignees
-  const [assignessList, setAssignessList] = useState([]);
-
-  const [totalRecords, setTotalRecords] = useState(0); // Initial filter value
   const [selectedStartDate, setSelectedStartDate] = useState(null);
   const [selectedEndDate, setSelectedEndDate] = useState(null);
   const [allDocumentsTitleSorter, setAllDocumentsTitleSorter] = useState(null);
   const [allOwnerSorter, setAllOwnerSorter] = useState(null);
   const [allLastModifiedSorter, setAllLastModifiedSorter] = useState(null);
-  const antIcon = (
-    <LoadingOutlined
-      style={{
-        fontSize: 36,
-      }}
-      spin
-    />
-  );
-  let userID = localStorage.getItem("userID");
-  let lang = localStorage.getItem("i18nextLng");
-  let organizationID = localStorage.getItem("organizationID");
+  const userID = localStorage.getItem("userID");
+  const organizationID = localStorage.getItem("organizationID");
+  const ids = { userID, organizationID };
 
+  // the People dropdown needs the assignees list
   useEffect(() => {
     if (assignees?.user && assignees?.user?.length === 0) {
       dispatch(allAssignessList(navigate, t, false));
     }
   }, []);
 
+  // Column header sort (1 = name, 2 = owner, 3 = last modified): flips the
+  // direction of that column and searches again
   const handeClickSortingFunc = async (statusID) => {
-    // this is for All Tab and My Document tab
-    if (Number(statusID) === 1) {
-      // Document Name Sorter
-      setAllDocumentsTitleSorter((order) => {
-        if (order === "descend") {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: false,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "ascend";
-        } else {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: true,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "descend";
-        }
+    const setSorter = {
+      1: setAllDocumentsTitleSorter,
+      2: setAllOwnerSorter,
+      3: setAllLastModifiedSorter,
+    }[Number(statusID)];
+    if (!setSorter) return;
+
+    setSorter((order) => {
+      const isDescending = order !== "descend";
+      const data = buildSearchPayload(searchDataFields, ids, {
+        UserIDToSearch: 0,
+        isSpecificUser: false,
+        SortBy: Number(statusID),
+        isDescending,
       });
-    } else if (Number(statusID) === 2) {
-      //  Owner name sorting
-      setAllOwnerSorter((order) => {
-        if (order === "descend") {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: false,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "ascend";
-        } else {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: true,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "descend";
-        }
-      });
-    } else if (Number(statusID) === 3) {
-      // Last Modified Date Sorter
-      setAllLastModifiedSorter((order) => {
-        if (order === "descend") {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: false,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "ascend";
-        } else {
-          let data = {
-            UserID: parseInt(userID),
-            OrganizationID: parseInt(organizationID),
-            StatusID: Number(searchDataFields.StatusID),
-            Title: searchDataFields.Title,
-            isDocument: searchDataFields.isDocument,
-            isSpreadSheet: searchDataFields.isSpreadSheet,
-            isPresentation: searchDataFields.isPresentation,
-            isForms: searchDataFields.isForms,
-            isPDF: searchDataFields.isPDF,
-            isFolders: searchDataFields.isFolders,
-            isVideos: searchDataFields.isVideos,
-            isImages: searchDataFields.isImages,
-            isAudios: searchDataFields.isAudios,
-            isSites: searchDataFields.isSites,
-            LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedStartDate,
-              1,
-            ),
-            LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-              searchDataFields.LastModifiedEndDate,
-              2,
-            ),
-            UserIDToSearch: 0,
-            isOwnedByMe: searchDataFields.isOwnedByMe,
-            isSpecificUser: false,
-            sRow: 0,
-            Length: 10,
-            SortBy: Number(statusID),
-            isDescending: true,
-          };
-          dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-          return "descend";
-        }
-      });
-    }
+      dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
+      return isDescending ? "descend" : "ascend";
+    });
   };
 
   const handleLinkClick = (e, record) => {
@@ -395,19 +147,11 @@ const SearchComponent = ({
       }
     } else if (data.value === 4) {
       // View Details File and Folder
-      if (record.isFolder) {
-        let Data = {
-          ID: record.id,
-          isFolder: true,
-        };
-        dispatch(getFilesandFolderDetailsApi(navigate, t, Data, setDetailView));
-      } else {
-        let Data = {
-          ID: record.id,
-          isFolder: false,
-        };
-        dispatch(getFilesandFolderDetailsApi(navigate, t, Data, setDetailView));
-      }
+      let Data = {
+        ID: record.id,
+        isFolder: !!record.isFolder,
+      };
+      dispatch(getFilesandFolderDetailsApi(navigate, t, Data, setDetailView));
     } else if (data.value === 5) {
       // Download File and Folder
       if (record.isFolder === true) {
@@ -443,34 +187,19 @@ const SearchComponent = ({
       }
       // Delete File
     } else if (data.value === 7) {
-      if (record.isFolder) {
-        let Data = {
-          FileID: Number(record.id),
-        };
-        dispatch(
-          getDataAnalyticsCountApi(
-            navigate,
-            t,
-            Data,
-            record,
-            setFileDataforAnalyticsCount,
-          ),
-        );
-      } else {
-        // Get Anayltics  for the document
-        let Data = {
-          FileID: Number(record.id),
-        };
-        dispatch(
-          getDataAnalyticsCountApi(
-            navigate,
-            t,
-            Data,
-            record,
-            setFileDataforAnalyticsCount,
-          ),
-        );
-      }
+      // Analytics (folder and file use the same request)
+      let Data = {
+        FileID: Number(record.id),
+      };
+      dispatch(
+        getDataAnalyticsCountApi(
+          navigate,
+          t,
+          Data,
+          record,
+          setFileDataforAnalyticsCount,
+        ),
+      );
     } else if (data.value === 8) {
       // Create Signature Flow
       let dataRoomData = {
@@ -492,280 +221,6 @@ const SearchComponent = ({
       }
     }
   };
-  // these are search columns
-  const searchColumns = [
-    {
-      title: (
-        <>
-          <span className='d-flex gap-2'>
-            {t("Name")}{" "}
-            {allDocumentsTitleSorter === "descend" ? (
-              <img src={DescendIcon} alt='' />
-            ) : (
-              <img src={AscendIcon} alt='' />
-            )}
-          </span>
-        </>
-      ),
-      dataIndex: "name",
-      key: "name",
-      width: "30%",
-      sortDirections: ["descend", "ascend"],
-      ellipsis: true,
-      onHeaderCell: () => ({
-        onClick: () => {
-          handeClickSortingFunc(1);
-        },
-      }),
-      render: (text, data) => {
-        if (data.isShared) {
-          if (data.isFolder) {
-            return (
-              <div className={`${styles["dataFolderRow"]} ${"d-flex gap-2"}`}>
-                <img draggable='false' src={folderColor} alt='' />
-                <abbr title={text}>
-                  <span
-                    className={`${
-                      stylesss["dataroom_table_heading"]
-                    } ${"cursor-pointer"}`}
-                    onClick={() => getFolderDocuments(data.id)}>
-                    {text} <img draggable='false' src={sharedIcon} alt='' />
-                  </span>
-                </abbr>
-              </div>
-            );
-          } else {
-            return (
-              <>
-                <section className='d-flex gap-2'>
-                  <img
-                    draggable='false'
-                    src={getIconSource(getFileExtension(data.name))}
-                    alt=''
-                    width={"25px"}
-                    height={"25px"}
-                  />
-                  <abbr title={text}>
-                    <span
-                      className={stylesss["dataroom_table_heading"]}
-                      onClick={(e) => handleLinkClick(e, data)}>
-                      {text} <img draggable='false' src={sharedIcon} alt='' />
-                    </span>
-                  </abbr>
-                </section>
-              </>
-            );
-          }
-        } else {
-          if (data.isFolder) {
-            return (
-              <div className={`${styles["dataFolderRow"]} ${"d-flex gap-2"}`}>
-                <img draggable='false' src={folderColor} alt='' />
-                <abbr title={text}>
-                  <span
-                    className={`${
-                      stylesss["dataroom_table_heading"]
-                    } ${"cursor-pointer"}`}
-                    onClick={() => getFolderDocuments(data.id)}>
-                    {text}{" "}
-                  </span>
-                </abbr>
-              </div>
-            );
-          } else {
-            return (
-              <>
-                <section className='d-flex gap-2'>
-                  <img
-                    draggable='false'
-                    src={getIconSource(getFileExtension(data.name))}
-                    alt=''
-                    width={"25px"}
-                    height={"25px"}
-                  />
-
-                  <abbr title={text} onClick={(e) => handleLinkClick(e, data)}>
-                    <span className={stylesss["dataroom_table_heading"]}>
-                      {text}
-                    </span>
-                  </abbr>
-                </section>
-              </>
-            );
-          }
-        }
-      },
-    },
-    {
-      title: (
-        <>
-          <span className='d-flex justify-content-center gap-2'>
-            {t("Owner")}
-            {allOwnerSorter === "descend" ? (
-              <img src={DescendIcon} alt='' />
-            ) : (
-              <img src={AscendIcon} alt='' />
-            )}
-          </span>
-        </>
-      ),
-      dataIndex: "owner",
-      key: "owner",
-      width: "20%",
-      align: "center",
-      sortDirections: ["descend", "ascend"],
-      onHeaderCell: () => ({
-        onClick: () => {
-          handeClickSortingFunc(2);
-        },
-      }),
-      render: (text, record) => {
-        return <span className={styles["ownerName"]}>{text}</span>;
-      },
-    },
-    {
-      title: (
-        <span className='d-flex justify-content-center align-items-center gap-2'>
-          {t("Last-modified")}
-          {allLastModifiedSorter === "descend" ? (
-            <img src={ArrowUpIcon} alt='' />
-          ) : (
-            <img src={ArrowDownIcon} alt='' />
-          )}
-        </span>
-      ),
-      dataIndex: "modifiedDate",
-      key: "modifiedDate",
-      width: "20%",
-      align: "center",
-      onHeaderCell: () => ({
-        onClick: () => {
-          handeClickSortingFunc(3);
-        },
-      }),
-      render: (text, data) => {
-        return (
-          <span className={stylesss["dataroom_table_heading"]}>
-            {_justShowDateformat(text)}
-          </span>
-        );
-      },
-    },
-    {
-      title: t("File-size"),
-      dataIndex: "fileSize",
-      key: "fileSize",
-      width: "15%",
-      align: "center",
-      sortDirections: ["descend", "ascend"],
-      render: (text, record) => {
-        return <span className={stylesss["ownerName"]}>{`${text} MB`}</span>;
-      },
-    },
-    {
-      title: (
-        <span className={styles["dataroom_location"]}>{t("Location")}</span>
-      ),
-      dataIndex: "location",
-      key: "location",
-      width: "15%",
-      align: "center",
-      sortDirections: ["descend", "ascend"],
-      render: (text, record) => {
-        return (
-          <span className={styles["Dataroom__mydocument_location"]}>
-            {text}
-          </span>
-        );
-      },
-    },
-    {
-      dataIndex: "OtherStuff",
-      key: "OtherStuff",
-      width: "20%",
-      sortDirections: ["descend", "ascend"],
-      render: (text, record) => {
-        const pdfData = {
-          taskId: record.id,
-          commingFrom: 4,
-          fileName: record.name,
-          attachmentID: record.id,
-          isPermission: record.permissionID,
-        };
-
-        let fileExtension = getFileExtension(record.name);
-
-        // Simplify MenuPopover props setup
-        const getMenuPopover = (listData) => (
-          <MenuPopover
-            imageImage={dot}
-            listData={listData}
-            record={record}
-            t={t}
-            listOnClickFunction={fileOptionsSelect}
-          />
-        );
-
-        return (
-          <Row>
-            <Col
-              lg={12}
-              md={12}
-              sm={12}
-              className='d-flex justify-content-end gap-2 position-relative otherstuff'>
-              <span className={styles["threeDot__Icon"]}>
-                {/* Check if Shared */}
-                {record.isShared ? (
-                  <>
-                    {record.isFolder
-                      ? // Folder Logic
-                        record.permissionID === 2
-                        ? getMenuPopover(optionsforFolderEditor)
-                        : record.permissionID === 1
-                          ? getMenuPopover(optionsforFolderViewer)
-                          : record.permissionID === 3
-                            ? getMenuPopover(
-                                optionsforFolderEditableNonShareable,
-                              )
-                            : null
-                      : // File Logic
-                        record.permissionID === 2
-                        ? getMenuPopover(optionsforFileEditor)
-                        : record.permissionID === 1
-                          ? getMenuPopover(optionsforFileViewer)
-                          : record.permissionID === 3
-                            ? getMenuPopover(optionsforFileEditableNonShareable)
-                            : null}
-                  </>
-                ) : (
-                  <>
-                    {/* Non-Shared Items */}
-                    {record.isFolder
-                      ? getMenuPopover(optionsforFolder)
-                      : fileFormatforSignatureFlow.includes(fileExtension)
-                        ? getMenuPopover(optionsforPDFandSignatureFlow) // Example: Adjust as needed
-                        : getMenuPopover(optionsforFile)}
-                  </>
-                )}
-              </span>
-            </Col>
-          </Row>
-        );
-      },
-    },
-  ];
-  useEffect(() => {
-    if (lang !== undefined) {
-      if (lang === "en") {
-        setCalendarValue(gregorian);
-        setLocalValue(gregorian_en);
-      } else if (lang === "ar") {
-        setCalendarValue(gregorian);
-        setLocalValue(gregorian_ar);
-      }
-    }
-  }, [lang]);
-
   // this is for deta set into table
   useEffect(() => {
     try {
@@ -811,769 +266,63 @@ const SearchComponent = ({
     DataRoomReducer.SearchFileListCount,
   ]);
 
-  // Transform the API response to match the options structure
-  const transformedOptions = assignessList.map((user) => ({
-    value: user.pK_UID,
-    label: (
-      <>
-        <span className='d-flex align-items-center gap-2' key={user.pK_UID}>
-          <img
-            draggable='false'
-            width={"25px"}
-            height='25px'
-            className='rounded-circle  '
-            src={`data:image/jpeg;base64,${user.displayProfilePictureName}`}
-            alt=''
-          />
-          {user.name}
-        </span>
-      </>
-    ),
-  }));
-
-  //this is user list
-  useEffect(() => {
-    try {
-      if (assignees.user) {
-        const filteredApiResponse = assignees.user.filter(
-          (user) => !userID.includes(user.pK_UID),
-        );
-        setAssignessList(filteredApiResponse);
-      }
-    } catch (error) {
-      console.error("src/container/DataRoom/SearchFunctionality/searchComponent.js:", error);
-    }
-  }, [assignees.user]);
-
   // api call onscroll
   const handleScroll = async (e) => {
     if (sRowsData <= totalRecords) {
       await dispatch(dataBehaviour(true));
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: searchDataFields.isDocument,
-        isSpreadSheet: searchDataFields.isSpreadSheet,
-        isPresentation: searchDataFields.isPresentation,
-        isForms: searchDataFields.isForms,
-        isPDF: searchDataFields.isPDF,
-        isFolders: searchDataFields.isFolders,
-        isVideos: searchDataFields.isVideos,
-        isImages: searchDataFields?.isImages,
-        isAudios: searchDataFields?.isAudios,
-        isSites: searchDataFields?.isSites,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
+      let data = buildSearchPayload(searchDataFields, ids, {
         UserIDToSearch: 0,
-        isOwnedByMe: searchDataFields.isOwnedByMe,
         isSpecificUser: false,
         sRow: sRowsData,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
+      });
 
-      console.log(
-        { data, searchDataFields },
-        "searchDocumentsAndFoldersApisearchDocumentsAndFoldersApi",
-      );
       await dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
     }
   };
 
-  // this is onchange envent of search modal Documnet
+  // "Type" dropdown: only the chosen file type stays on (1 = every type)
   const handleChangeDocumentsOptions = async (event) => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Type: event, // Update the Type field
-    }));
-    if (event.value === 1) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: true,
-        isSpreadSheet: true,
-        isPresentation: true,
-        isForms: true,
-        isPDF: true,
-        isFolders: true,
-        isVideos: true,
-        isImages: true,
-        isAudios: true,
-        isSites: true,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: true,
-        isSpreadSheet: true,
-        isPresentation: true,
-        isForms: true,
-        isPDF: true,
-        isFolders: true,
-        isVideos: true,
-        isImages: true,
-        isAudios: true,
-        isSites: true,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
+    setSearchResultFields((prevState) => ({ ...prevState, Type: event }));
+    const typeFlags = getTypeFlags(event.value);
+    if (typeFlags) {
+      setSearchDataFields({ ...searchDataFields, ...typeFlags });
+      const data = buildSearchPayload(searchDataFields, ids, {
+        ...typeFlags,
         UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 2) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: true,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
       });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: true,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
       dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 3) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: true,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: true,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 4) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: true,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: true,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 5) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: true,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: true,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 6) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: true,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: true,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 7) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: true,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: true,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 8) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: true,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: true,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 10) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: true,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: true,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 11) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: true,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: false,
-        isSites: true,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 12) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: true,
-        isSites: false,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: false,
-        isSpreadSheet: false,
-        isPresentation: false,
-        isForms: false,
-        isPDF: false,
-        isFolders: false,
-        isVideos: false,
-        isImages: false,
-        isAudios: true,
-        isSites: false,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: parseInt(userID),
-        isOwnedByMe: searchDataFields.isOwnedByMe,
-        isSpecificUser: searchDataFields.isSpecificUser,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else {
     }
     await dispatch(dataBehaviour(false));
   };
 
-  // this is for Location
+  // "Location" dropdown (the value is also sent as isOwnedByMe)
   const handleChangeLocationValue = async (event) => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Location: event, // Update the Type field
-    }));
+    setSearchResultFields((prevState) => ({ ...prevState, Location: event }));
     setSearchDataFields({
       ...searchDataFields,
       StatusID: parseInt(event.value),
     });
-    let data = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
+    const data = buildSearchPayload(searchDataFields, ids, {
       StatusID: parseInt(event.value),
-      Title: searchDataFields.Title,
-      isDocument: searchDataFields.isDocument,
-      isSpreadSheet: searchDataFields.isSpreadSheet,
-      isPresentation: searchDataFields.isPresentation,
-      isForms: searchDataFields.isForms,
-      isPDF: searchDataFields.isPDF,
-      isFolders: searchDataFields.isFolders,
-      isVideos: searchDataFields.isVideos,
-      isImages: searchDataFields.isImages,
-      isAudios: searchDataFields.isAudios,
-      isSites: searchDataFields.isSites,
-      LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedStartDate,
-        1,
-      ),
-      LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedEndDate,
-        2,
-      ),
       UserIDToSearch: 0,
-      // isOwnedByMe: searchDataFields.isOwnedByMe,
       isOwnedByMe: Number(event.value),
-      isSpecificUser: searchDataFields.isSpecificUser,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: searchDataFields.isDescending,
-    };
+    });
     dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     await dispatch(dataBehaviour(false));
   };
 
-  // this is for  people
+  // "People" dropdown: 1 = anyone, 2 = owned by me, 3 = not owned by me,
+  // any other value is the id of a specific user
   const handleChangeStatus = async (event) => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      People: event, // Update the Type field
-    }));
-    if (event.value === 1) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isOwnedByMe: 1,
+    setSearchResultFields((prevState) => ({ ...prevState, People: event }));
+    if ([1, 2, 3].includes(event.value)) {
+      const people = {
+        isOwnedByMe: event.value,
         isSpecificUser: false,
         UserIDToSearch: 0,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: searchDataFields.isDocument,
-        isSpreadSheet: searchDataFields.isSpreadSheet,
-        isPresentation: searchDataFields.isPresentation,
-        isForms: searchDataFields.isForms,
-        isPDF: searchDataFields.isPDF,
-        isFolders: searchDataFields.isFolders,
-        isVideos: searchDataFields.isVideos,
-        isImages: searchDataFields.isImages,
-        isAudios: searchDataFields.isAudios,
-        isSites: searchDataFields.isSites,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        UserIDToSearch: 0,
-        isOwnedByMe: 1,
-        isSpecificUser: false,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
       };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 2) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isOwnedByMe: 2,
-        isSpecificUser: false,
-        UserIDToSearch: 0,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: searchDataFields.isDocument,
-        isSpreadSheet: searchDataFields.isSpreadSheet,
-        isPresentation: searchDataFields.isPresentation,
-        isForms: searchDataFields.isForms,
-        isPDF: searchDataFields.isPDF,
-        isFolders: searchDataFields.isFolders,
-        isVideos: searchDataFields.isVideos,
-        isImages: searchDataFields.isImages,
-        isAudios: searchDataFields.isAudios,
-        isSites: searchDataFields.isSites,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        isOwnedByMe: 2,
-        isSpecificUser: false,
-        UserIDToSearch: 0,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-    } else if (event.value === 3) {
-      setSearchDataFields({
-        ...searchDataFields,
-        isOwnedByMe: 3,
-        isSpecificUser: false,
-        UserIDToSearch: 0,
-      });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: searchDataFields.isDocument,
-        isSpreadSheet: searchDataFields.isSpreadSheet,
-        isPresentation: searchDataFields.isPresentation,
-        isForms: searchDataFields.isForms,
-        isPDF: searchDataFields.isPDF,
-        isFolders: searchDataFields.isFolders,
-        isVideos: searchDataFields.isVideos,
-        isImages: searchDataFields.isImages,
-        isAudios: searchDataFields.isAudios,
-        isSites: searchDataFields.isSites,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
-        isOwnedByMe: 3,
-        isSpecificUser: false,
-        UserIDToSearch: 0,
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
+      setSearchDataFields({ ...searchDataFields, ...people });
+      const data = buildSearchPayload(searchDataFields, ids, people);
       dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     } else {
       setSearchDataFields({
@@ -1582,347 +331,53 @@ const SearchComponent = ({
         isSpecificUser: 3,
         UserIDToSearch: parseInt(event.value),
       });
-      let data = {
-        UserID: parseInt(userID),
-        OrganizationID: parseInt(organizationID),
-        StatusID: Number(searchDataFields.StatusID),
-        Title: searchDataFields.Title,
-        isDocument: searchDataFields.isDocument,
-        isSpreadSheet: searchDataFields.isSpreadSheet,
-        isPresentation: searchDataFields.isPresentation,
-        isForms: searchDataFields.isForms,
-        isPDF: searchDataFields.isPDF,
-        isFolders: searchDataFields.isFolders,
-        isVideos: searchDataFields.isVideos,
-        isImages: searchDataFields.isImages,
-        isAudios: searchDataFields.isAudios,
-        isSites: searchDataFields.isSites,
-        LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedStartDate,
-          1,
-        ),
-        LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-          searchDataFields.LastModifiedEndDate,
-          2,
-        ),
+      const data = buildSearchPayload(searchDataFields, ids, {
         isOwnedByMe: 3,
         isSpecificUser: true,
         UserIDToSearch: parseInt(event.value),
-        sRow: 0,
-        Length: 10,
-        SortBy: 1,
-        isDescending: searchDataFields.isDescending,
-      };
+      });
       dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     }
     await dispatch(dataBehaviour(false));
   };
 
-  // Search Box Last modified Date handle Change Function
+  // "Last modified" dropdown (7 = custom range, searched from the modal)
   const handleChangeLastModifedDate = async (event) => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Date: event, // Update the Type field
-    }));
+    setSearchResultFields((prevState) => ({ ...prevState, Date: event }));
     setDateValue(event.label);
-    const currentDate = new Date();
     let startDate = null;
     let endDate = null;
-    let data = {};
-    switch (event.value) {
-      case 1: // Any-time
-        // No specific date range, so no need to set start and end dates.
+    if (event.value === 7) {
+      setCustomRangeVisible(true);
+    } else {
+      const range = getDateRange(event.value);
+      if (range) {
+        ({ startDate, endDate } = range);
         setCustomRangeVisible(false);
         setSearchDataFields({
           ...searchDataFields,
           LastModifiedEndDate: endDate,
           LastModifiedStartDate: startDate,
         });
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: "",
-          LastModifiedEndDate: "",
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
-        dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 2: // Today
-        startDate = dateConverterIntoUTCForDataroom(currentDate, 1);
-        endDate = dateConverterIntoUTCForDataroom(currentDate, 2);
-        setCustomRangeVisible(false);
-        setSearchDataFields({
-          ...searchDataFields,
-          LastModifiedEndDate: dateConverterIntoUTCForDataroom(currentDate, 2),
-          LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-            currentDate,
-            1,
-          ),
+        const data = buildSearchPayload(searchDataFields, ids, {
+          LastModifiedStartDate: range.payloadStart,
+          LastModifiedEndDate: range.payloadEnd,
         });
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: startDate,
-          LastModifiedEndDate: endDate,
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
         dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 3: // Last 7 days
-        endDate = new Date(currentDate);
-        startDate = new Date(currentDate);
-        startDate.setDate(currentDate.getDate() - 7);
-
-        setCustomRangeVisible(false);
-        setSearchDataFields({
-          ...searchDataFields,
-          LastModifiedEndDate: endDate,
-          LastModifiedStartDate: startDate,
-        });
-
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: dateConverterIntoUTCForDataroom(startDate, 1),
-          LastModifiedEndDate: dateConverterIntoUTCForDataroom(endDate, 2),
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
-        dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 4: // Last 30 days
-        endDate = new Date(currentDate);
-        startDate = new Date(currentDate);
-        startDate.setDate(currentDate.getDate() - 30);
-        setCustomRangeVisible(false);
-        setSearchDataFields({
-          ...searchDataFields,
-          LastModifiedEndDate: endDate,
-          LastModifiedStartDate: startDate,
-        });
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: dateConverterIntoUTCForDataroom(startDate, 1),
-          LastModifiedEndDate: dateConverterIntoUTCForDataroom(endDate, 2),
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
-        dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 5: // This year (2023)
-        startDate = new Date(currentDate.getFullYear(), 0, 1); // January 1, 2023
-        endDate = new Date(currentDate);
-        setCustomRangeVisible(false);
-        setSearchDataFields({
-          ...searchDataFields,
-          LastModifiedEndDate: endDate,
-          LastModifiedStartDate: startDate,
-        });
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: dateConverterIntoUTCForDataroom(startDate, 1),
-          LastModifiedEndDate: dateConverterIntoUTCForDataroom(endDate, 2),
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
-        dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 6: // Last year (2022)
-        startDate = new Date(currentDate.getFullYear() - 1, 0, 1); // January 1, 2022
-        endDate = new Date(currentDate.getFullYear() - 1, 11, 31); // December 31, 2022
-        setCustomRangeVisible(false);
-        setSearchDataFields({
-          ...searchDataFields,
-          LastModifiedEndDate: endDate,
-          LastModifiedStartDate: startDate,
-        });
-        data = {
-          UserID: parseInt(userID),
-          OrganizationID: parseInt(organizationID),
-          StatusID: Number(searchDataFields.StatusID),
-          Title: searchDataFields.Title,
-          isDocument: searchDataFields.isDocument,
-          isSpreadSheet: searchDataFields.isSpreadSheet,
-          isPresentation: searchDataFields.isPresentation,
-          isForms: searchDataFields.isForms,
-          isPDF: searchDataFields.isPDF,
-          isFolders: searchDataFields.isFolders,
-          isVideos: searchDataFields.isVideos,
-          isImages: searchDataFields.isImages,
-          isAudios: searchDataFields.isAudios,
-          isSites: searchDataFields.isSites,
-          LastModifiedStartDate: dateConverterIntoUTCForDataroom(startDate, 1),
-          LastModifiedEndDate: dateConverterIntoUTCForDataroom(endDate, 2),
-          UserIDToSearch: searchDataFields.UserIDToSearch,
-          isOwnedByMe: searchDataFields.isOwnedByMe,
-          isSpecificUser: searchDataFields.isSpecificUser,
-          sRow: 0,
-          Length: 10,
-          SortBy: 1,
-          isDescending: searchDataFields.isDescending,
-        };
-        dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
-        break;
-      case 7: // Custom range
-        setCustomRangeVisible(true);
-        break;
-      default:
-        break;
+      }
     }
     await dispatch(dataBehaviour(false));
 
     return { startDate, endDate };
   };
 
-  // this is for cleare state
+  // Clear all filters and search again with the defaults
   const handleClearAllSearchOptions = async () => {
     setSearchTabOpen(false);
-    // setSearchbarsearchoptions(false);
     setDateValue(t("Date-modified"));
-    setSearchDataFields({
-      UserID: userID ? parseInt(userID) : 0,
-      OrganizationID: organizationID
-        ? parseInt(organizationID)
-        : organizationID,
-      StatusID: 3,
-      Title: "",
-      isDocument: false,
-      isSpreadSheet: false,
-      isPresentation: false,
-      isForms: false,
-      isPDF: false,
-      isFolders: false,
-      isVideos: false,
-      isImages: false,
-      isAudios: false,
-      isSites: false,
-      LastModifiedStartDate: "",
-      LastModifiedEndDate: "",
-      UserIDToSearch: 0,
-      isOwnedByMe: 2,
-      isSpecificUser: false,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: false,
-    });
-    let data = {
-      UserID: userID ? parseInt(userID) : 0,
-      OrganizationID: organizationID
-        ? parseInt(organizationID)
-        : organizationID,
-      StatusID: 3,
-      Title: "",
-      isDocument: false,
-      isSpreadSheet: false,
-      isPresentation: false,
-      isForms: false,
-      isPDF: false,
-      isFolders: false,
-      isVideos: false,
-      isImages: false,
-      isAudios: false,
-      isSites: false,
-      LastModifiedStartDate: "",
-      LastModifiedEndDate: "",
-      UserIDToSearch: 0,
-      isOwnedByMe: 2,
-      isSpecificUser: false,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: false,
-    };
-    dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
+    const defaultFields = buildDefaultSearchFields(ids);
+    setSearchDataFields({ ...defaultFields });
+    dispatch(searchDocumentsAndFoldersApi(navigate, t, { ...defaultFields }));
     setSearchResultFields({
       Date: null,
       Type: null,
@@ -1938,7 +393,7 @@ const SearchComponent = ({
     await dispatch(dataBehaviour(false));
   };
 
-  // this is select for start date
+  // Custom range pickers (start / end date)
   const handleStartDatePickerChange = (dates) => {
     const dateObj = new Date(dates);
     setSelectedStartDate(dateObj);
@@ -1948,7 +403,6 @@ const SearchComponent = ({
     });
   };
 
-  // this is select for end date
   const handleEndDatePickerChange = (dates) => {
     const dateObj = new Date(dates);
     setSelectedEndDate(dateObj);
@@ -1958,233 +412,28 @@ const SearchComponent = ({
     });
   };
 
-  // this is search button handler of serach modal
+  // Search button of the custom range modal
   const handleSearchThroughCustomeRange = async () => {
-    let data = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
-      StatusID: Number(searchDataFields.StatusID),
-      Title: searchDataFields.Title,
-      isDocument: searchDataFields.isDocument,
-      isSpreadSheet: searchDataFields.isSpreadSheet,
-      isPresentation: searchDataFields.isPresentation,
-      isForms: searchDataFields.isForms,
-      isPDF: searchDataFields.isPDF,
-      isFolders: searchDataFields.isFolders,
-      isVideos: searchDataFields.isVideos,
-      isImages: searchDataFields.isImages,
-      isAudios: searchDataFields.isAudios,
-      isSites: searchDataFields.isSites,
-      LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedStartDate,
-        1,
-      ),
-      LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedEndDate,
-        2,
-      ),
-      UserIDToSearch: searchDataFields.UserIDToSearch,
-      isOwnedByMe: searchDataFields.isOwnedByMe,
-      isSpecificUser: searchDataFields.isSpecificUser,
-      sRow: 0,
-      Length: 10,
+    const data = buildSearchPayload(searchDataFields, ids, {
       SortBy: searchDataFields.SortBy,
-      isDescending: searchDataFields.isDescending,
-    };
+    });
     await dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     setCustomRangeVisible(false);
     await dispatch(dataBehaviour(false));
   };
 
-  // const cross button on documents dropdowns
-  const ClearDocumentsType = () => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Type: null, // Update the Type field
-    }));
-    let newData = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
-      StatusID: Number(searchDataFields.StatusID),
-      Title: searchDataFields.Title,
-      isDocument: false,
-      isSpreadSheet: false,
-      isPresentation: false,
-      isForms: false,
-      isPDF: false,
-      isFolders: false,
-      isVideos: false,
-      isImages: false,
-      isAudios: false,
-      isSites: false,
-      LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedStartDate,
-        1,
-      ),
-      LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedEndDate,
-        2,
-      ),
-      UserIDToSearch: searchDataFields.UserIDToSearch,
-      isOwnedByMe: searchDataFields.isOwnedByMe,
-      isSpecificUser: searchDataFields.isSpecificUser,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: searchDataFields.isDescending,
-    };
-    setSearchDataFields({
-      ...searchDataFields,
-      isDocument: false,
-      isSpreadSheet: false,
-      isPresentation: false,
-      isForms: false,
-      isPDF: false,
-      isFolders: false,
-      isVideos: false,
-      isImages: false,
-      isAudios: false,
-      isSites: false,
-    });
-    dispatch(searchDocumentsAndFoldersApi(navigate, t, newData));
-  };
-
-  // document location clear function
-  const ClearDocumentLocation = () => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Location: {
-        value: 3,
-        label: t("Any-where-in-dataRoom"),
-      }, // Update the Type field
-    }));
-    let newData = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
-      StatusID: 3,
-      Title: searchDataFields.Title,
-      isDocument: searchDataFields.isDocument,
-      isSpreadSheet: searchDataFields.isSpreadSheet,
-      isPresentation: searchDataFields.isPresentation,
-      isForms: searchDataFields.isForms,
-      isPDF: searchDataFields.isPDF,
-      isFolders: searchDataFields.isFolders,
-      isVideos: searchDataFields.isVideos,
-      isImages: searchDataFields.isImages,
-      isAudios: searchDataFields.isAudios,
-      isSites: searchDataFields.isSites,
-      LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedStartDate,
-        1,
-      ),
-      LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedEndDate,
-        2,
-      ),
-      UserIDToSearch: searchDataFields.UserIDToSearch,
-      isOwnedByMe: searchDataFields.isOwnedByMe,
-      isSpecificUser: searchDataFields.isSpecificUser,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: searchDataFields.isDescending,
-    };
-    dispatch(searchDocumentsAndFoldersApi(navigate, t, newData));
-    setSearchDataFields({
-      ...searchDataFields,
-      StatusID: 0,
-    });
-  };
-
-  // document people type
-
-  const clearPeopleType = () => {
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      People: null, // Update the Type field
-    }));
-    let newData = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
-      StatusID: 3,
-      Title: searchDataFields.Title,
-      isDocument: searchDataFields.isDocument,
-      isSpreadSheet: searchDataFields.isSpreadSheet,
-      isPresentation: searchDataFields.isPresentation,
-      isForms: searchDataFields.isForms,
-      isPDF: searchDataFields.isPDF,
-      isFolders: searchDataFields.isFolders,
-      isVideos: searchDataFields.isVideos,
-      isImages: searchDataFields.isImages,
-      isAudios: searchDataFields.isAudios,
-      isSites: searchDataFields.isSites,
-      LastModifiedStartDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedStartDate,
-        1,
-      ),
-      LastModifiedEndDate: dateConverterIntoUTCForDataroom(
-        searchDataFields.LastModifiedEndDate,
-        2,
-      ),
-      isOwnedByMe: 2,
-      isSpecificUser: false,
-      UserIDToSearch: 0,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: searchDataFields.isDescending,
-    };
-    dispatch(searchDocumentsAndFoldersApi(navigate, t, newData));
-    setSearchDataFields({
-      ...searchDataFields,
-      isOwnedByMe: 2,
-      isSpecificUser: false,
-      UserIDToSearch: 0,
-    });
-  };
-
-  // Clear Last Modified Date
-  const clearLastModified = () => {
-    let newData = {
-      UserID: parseInt(userID),
-      OrganizationID: parseInt(organizationID),
-      StatusID: 3,
-      Title: searchDataFields.Title,
-      isDocument: searchDataFields.isDocument,
-      isSpreadSheet: searchDataFields.isSpreadSheet,
-      isPresentation: searchDataFields.isPresentation,
-      isForms: searchDataFields.isForms,
-      isPDF: searchDataFields.isPDF,
-      isFolders: searchDataFields.isFolders,
-      isVideos: searchDataFields.isVideos,
-      isImages: searchDataFields.isImages,
-      isAudios: searchDataFields.isAudios,
-      isSites: searchDataFields.isSites,
-      LastModifiedEndDate: "",
-      LastModifiedStartDate: "",
-      UserIDToSearch: searchDataFields.UserIDToSearch,
-      isOwnedByMe: searchDataFields.isOwnedByMe,
-      isSpecificUser: searchDataFields.isSpecificUser,
-      sRow: 0,
-      Length: 10,
-      SortBy: 1,
-      isDescending: searchDataFields.isDescending,
-    };
-    dispatch(searchDocumentsAndFoldersApi(navigate, t, newData));
-    setSearchDataFields({
-      ...searchDataFields,
-      LastModifiedEndDate: "",
-      LastModifiedStartDate: "",
-    });
-    setSearchResultFields((prevState) => ({
-      ...prevState, // Copy the existing state
-      Date: null, // Update the Type field
-    }));
-    setDateValue(t("Date-modified"));
-
-    setSelectedStartDate(null);
-    setSelectedEndDate(null);
-  };
+  const columns = getSearchColumns({
+    t,
+    sorters: {
+      name: allDocumentsTitleSorter,
+      owner: allOwnerSorter,
+      modified: allLastModifiedSorter,
+    },
+    onSort: handeClickSortingFunc,
+    onOpenFolder: getFolderDocuments,
+    onOpenFile: handleLinkClick,
+    onMenuSelect: fileOptionsSelect,
+  });
 
   return (
     <>
@@ -2195,442 +444,33 @@ const SearchComponent = ({
           </span>
         </Col>
       </Row>
-      <Row className='mt-3'>
-        <Col
-          lg={2}
-          md={2}
-          sm={12}
-          className={styles["select-dropdowns-height-DataRoom"]}>
-          {/* {searchDataFields.isDocument ||
-          searchDataFields.isDocument ||
-          searchDataFields.isSpreadSheet ||
-          searchDataFields.isPresentation ||
-          searchDataFields.isForms ||
-          searchDataFields.isPDF ||
-          searchDataFields.isFolders ||
-          searchDataFields.isVideos ||
-          searchDataFields.isImages ||
-          searchDataFields.isAudios ||
-          searchDataFields.isSites ? (
-            <div className={styles["dropdown__Document_Value"]}>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CheckIconDropdown}
-              />
-              <p className={styles["overflow-text"]}>
-                {searchDataFields.isDocument
-                  ? t("Document")
-                  : searchDataFields.isSpreadSheet
-                  ? t("Spreadsheets")
-                  : searchDataFields.isPresentation
-                  ? t("Presentaion")
-                  : searchDataFields.isForms
-                  ? t("Forms")
-                  : searchDataFields.isPDF
-                  ? t("PDFs")
-                  : searchDataFields.isFolders
-                  ? t("Folder")
-                  : searchDataFields.isVideos
-                  ? t("Videos")
-                  : searchDataFields.isAudios
-                  ? t("Audio")
-                  : searchDataFields.isImages
-                  ? t("Image")
-                  : searchDataFields.isSites
-                  ? t("Sites")
-                  : searchDataFields.isDocument &&
-                    searchDataFields.isDocument &&
-                    searchDataFields.isSpreadSheet &&
-                    searchDataFields.isPresentation &&
-                    searchDataFields.isForms &&
-                    searchDataFields.isPDF &&
-                    searchDataFields.isFolders &&
-                    searchDataFields.isVideos &&
-                    searchDataFields.isImages &&
-                    searchDataFields.isAudios &&
-                    searchDataFields.isSites
-                  ? t("Any")
-                  : null}
-              </p>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CrossIconDropdown}
-                className="cursor-pointer"
-                onClick={ClearDocumentsType}
-              />
-            </div>
-          ) : ( */}
-          <Select
-            classNamePrefix={"searchResult_Document"}
-            options={OptionsDocument(t)}
-            placeholder={t("Document-type")}
-            isSearchable={false}
-            onChange={handleChangeDocumentsOptions}
-            value={
-              searchResultsFields?.Type !== null
-                ? searchResultsFields?.Type
-                : null
-            }
-            menuPortalTarget={document.body}
-          />
-        </Col>
-        <Col
-          lg={2}
-          md={2}
-          sm={3}
-          className={styles["select-dropdowns-height-DataRoom"]}>
-          {/* {searchDataFields.StatusID !== 0 ? (
-            <div className={styles["dropdown__Document_Value"]}>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CheckIconDropdown}
-              />
-              <p className={styles["overflow-text"]}>
-                {searchDataFields.StatusID === 1
-                  ? t("My-documents")
-                  : searchDataFields.StatusID === 3
-                  ? t("Any-where-in-dataRoom")
-                  : t("Shared-with-me")}
-              </p>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CrossIconDropdown}
-                className="cursor-pointer"
-                onClick={ClearDocumentLocation}
-              />
-            </div>
-          ) : ( */}
-          <Select
-            classNamePrefix={"searchResult_Document"}
-            options={optionsLocations(t)}
-            placeholder={t("Location")}
-            isSearchable={false}
-            onChange={handleChangeLocationValue}
-            menuPortalTarget={document.body}
-            value={
-              searchResultsFields?.Location !== null
-                ? searchResultsFields?.Location
-                : null
-            }
-          />
-          {/* )} */}
-        </Col>
-        <Col
-          lg={2}
-          md={2}
-          sm={3}
-          className={styles["select-dropdowns-height-DataRoom"]}>
-          {/* {searchDataFields.isOwnedByMe !== 2 ||
-          searchDataFields.isSpecificUser ? (
-            <div className={styles["dropdown__Document_Value"]}>
-              <img
-                draggable="false"
-                width="12px"
-                alt=""
-                height="12px"
-                src={CheckIconDropdown}
-              />
-              <p className={styles["overflow-text"]}>
-                {searchDataFields.isOwnedByMe
-                  ? t("Owned-by-me")
-                  : searchDataFields.isSpecificUser
-                  ? t("Specific-person")
-                  : t("Anyone")}
-              </p>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CrossIconDropdown}
-                className="cursor-pointer"
-                onClick={clearPeopleType}
-              />
-            </div>
-          ) : ( */}
-          <Select
-            options={OptionsOwner(t).concat(transformedOptions)}
-            placeholder={t("People")}
-            classNamePrefix={"searchResult_Document"}
-            onChange={handleChangeStatus}
-            isSearchable={false}
-            menuPortalTarget={document.body}
-            value={
-              searchResultsFields?.People !== null
-                ? searchResultsFields?.People
-                : null
-            }
-          />
-          {/* )} */}
-        </Col>
-        <Col
-          lg={2}
-          md={2}
-          sm={2}
-          className={styles["select-dropdowns-height-DataRoom"]}>
-          {/* {dateConverterIntoUTCForDataroom(searchDataFields.LastModifiedStartDate, 1) !== "" &&
-          dateConverterIntoUTCForDataroom(searchDataFields.LastModifiedEndDate, 2) !== "" ? (
-            <div className={styles["dropdown__Document_Value"]}>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                alt=""
-                src={CheckIconDropdown}
-              />
-              <p className={styles["overflow-text"]}> {dateValue}</p>
-              <img
-                draggable="false"
-                width="12px"
-                height="12px"
-                src={CrossIconDropdown}
-                alt=""
-                className="cursor-pointer"
-                onClick={clearLastModified}
-              />
-            </div>
-          ) : ( */}
-          <Select
-            options={optionsLastmodified(t)}
-            classNamePrefix={"searchResult_Document"}
-            placeholder={
-              <span className={styles["placeholder-text"]}>{dateValue}</span>
-            }
-            onChange={handleChangeLastModifedDate}
-            isSearchable={false}
-            menuPortalTarget={document.body}
-            value={
-              searchResultsFields?.Date !== null
-                ? searchResultsFields?.Date
-                : null
-            }
-          />
-          {/* )} */}
-        </Col>
-        <Col
-          lg={2}
-          md={2}
-          sm={2}
-          className={styles["select-dropdowns-height-DataRoom"]}>
-          <span
-            className={styles["Clear_All_btn"]}
-            onClick={handleClearAllSearchOptions}>
-            {t("Clear-all")}
-          </span>
-        </Col>
-      </Row>
-      {searchAllData &&
-      searchAllData !== undefined &&
-      searchAllData !== null &&
-      gridbtnactive ? (
-        <>
-          <InfiniteScroll
-            dataLength={searchAllData.length}
-            next={handleScroll}
-            style={{
-              overflowX: "hidden",
-              overflowY: "auto",
-            }}
-            hasMore={searchAllData.length === totalRecords ? false : true}
-            height={"54vh"}
-            endMessage=''
-            loader={
-              searchAllData.length <= totalRecords && (
-                <Row>
-                  <Col
-                    sm={12}
-                    md={12}
-                    lg={12}
-                    className='d-flex justify-content-center mt-2'>
-                    <Spin indicator={antIcon} />
-                  </Col>
-                </Row>
-              )
-            }>
-            <GridViewDataRoom
-              data={searchAllData}
-              optionsforFolder={optionsforFolder(t)}
-              optionsforFile={optionsforFile(t)}
-              setSearchTabOpen={setSearchTabOpen}
-              setDetailView={setDetailView}
-            />
-          </InfiniteScroll>
-        </>
-      ) : searchAllData &&
-        searchAllData !== undefined &&
-        searchAllData !== null &&
-        listviewactive === true ? (
-        <>
-          <InfiniteScroll
-            dataLength={searchAllData.length}
-            next={handleScroll}
-            style={{
-              overflowX: "hidden",
-            }}
-            hasMore={searchAllData.length === totalRecords ? false : true}
-            height={"57vh"}
-            endMessage=''
-            loader={
-              searchAllData.length <= totalRecords && (
-                <Row>
-                  <Col
-                    sm={12}
-                    md={12}
-                    lg={12}
-                    className='d-flex justify-content-center mt-2'>
-                    <Spin indicator={antIcon} />
-                  </Col>
-                </Row>
-              )
-            }>
-            <TableToDo
-              sortDirections={["descend", "ascend"]}
-              column={searchColumns}
-              className={"DataRoom_Table"}
-              rows={searchAllData}
-              pagination={false}
-              size={"small"}
-              locale={{
-                emptyText: (
-                  <Row>
-                    <Col
-                      lg={12}
-                      md={12}
-                      sm={12}
-                      className='d-flex flex-column flex-wrap gap-1 justify-content-center align-items-center'>
-                      <img
-                        src={EmptyPNGScreenSearch}
-                        alt=''
-                        height='227.48px'
-                        width='199.04px'
-                      />
-                      <span className={styles["NoMatchFoundHeading"]}>
-                        {t("No-match-found")}
-                      </span>
-                      <span className={styles["NoMatchFoundSubHeading"]}>
-                        {t("Try-another-search")}
-                      </span>
-                      <span className={styles["NoMatchFoundSubHeading"]}>
-                        {t("Find-a-file-by-type-owner-and-more.")}
-                      </span>
-                    </Col>
-                  </Row>
-                ),
-              }}
-            />
-          </InfiniteScroll>
-        </>
-      ) : (
-        <div className={styles["empty-search-state"]}>
-          <Row className='mt-2'>
-            <Col
-              lg={12}
-              md={12}
-              sm={12}
-              className='d-flex justify-content-center'>
-              <span className={styles["Message_nofiles"]}>
-                {t("There-are-no-items-here")}
-              </span>
-            </Col>
-          </Row>
-        </div>
-      )}
-      <Modal
+      <SearchResultsFilters
+        searchResultsFields={searchResultsFields}
+        dateLabel={dateValue}
+        onChangeType={handleChangeDocumentsOptions}
+        onChangeLocation={handleChangeLocationValue}
+        onChangePeople={handleChangeStatus}
+        onChangeDate={handleChangeLastModifedDate}
+        onClearAll={handleClearAllSearchOptions}
+      />
+      <SearchResultsList
+        data={searchAllData}
+        totalRecords={totalRecords}
+        onScroll={handleScroll}
+        gridbtnactive={gridbtnactive}
+        listviewactive={listviewactive}
+        columns={columns}
+        setSearchTabOpen={setSearchTabOpen}
+        setDetailView={setDetailView}
+      />
+      <CustomDateRangeModal
         show={customRangeVisible}
-        onHide={() => {
-          setCustomRangeVisible(false);
-        }}
-        setShow={setCustomRangeVisible}
-        centered
-        ModalTitle={
-          <>
-            <Row>
-              <Col>
-                <span className={styles["custom_date_range_heading"]}>
-                  {t("Custom-date-range")}
-                </span>
-              </Col>
-            </Row>
-          </>
-        }
-        ModalBody={
-          <>
-            <Row className='mt-2'>
-              <Col
-                lg={6}
-                md={6}
-                sm={12}
-                className={styles["datePickerTodoCreate2"]}>
-                <DatePicker
-                  format={"DD MMM, YYYY"}
-                  render={
-                    <InputIcon
-                      placeholder={t("select-start-date")}
-                      className={styles["datepicker_input"]}
-                    />
-                  }
-                  containerClassName={stylesss["datePicker_Container"]}
-                  onOpenPickNewDate={true}
-                  editable={false}
-                  className='datePickerTodoCreate2'
-                  onChange={handleStartDatePickerChange}
-                  inputMode=''
-                  calendar={calendarValue}
-                  locale={localValue}
-                  ref={calendRef}
-                  maxDate={selectedEndDate}
-                />
-              </Col>
-              <Col
-                lg={6}
-                md={6}
-                sm={6}
-                className={styles["datePickerTodoCreate2"]}>
-                {" "}
-                <DatePicker
-                  format={"DD MMM, YYYY"}
-                  render={
-                    <InputIcon
-                      placeholder={t("select-end-date")}
-                      className={styles["datepicker_input"]}
-                    />
-                  }
-                  containerClassName={stylesss["datePicker_Container"]}
-                  className='datePickerTodoCreate2'
-                  onOpenPickNewDate={true}
-                  editable={false}
-                  inputMode=''
-                  onChange={handleEndDatePickerChange}
-                  calendar={calendarValue}
-                  locale={localValue}
-                  ref={calendRef}
-                  minDate={selectedStartDate}
-                />
-              </Col>
-            </Row>
-          </>
-        }
-        ModalFooter={
-          <>
-            <Button
-              text={t("Search")}
-              className={styles["cancell_Search_button_Dataroom"]}
-              onClick={handleSearchThroughCustomeRange}
-            />
-          </>
-        }
+        onClose={() => setCustomRangeVisible(false)}
+        selectedStartDate={selectedStartDate}
+        selectedEndDate={selectedEndDate}
+        onChangeStartDate={handleStartDatePickerChange}
+        onChangeEndDate={handleEndDatePickerChange}
+        onSearch={handleSearchThroughCustomeRange}
       />
     </>
   );

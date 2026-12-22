@@ -90,6 +90,7 @@ import ApprovalSend from "./SignatureApproval/ApprovalSend/ApprovalSend";
 // ─── Search components ────────────────────────────────────────────────────────
 import SearchBarComponent from "./SearchFunctionality/searchBar";
 import SearchComponent from "./SearchFunctionality/searchComponent";
+import useDataRoomSearch from "./SearchFunctionality/useDataRoomSearch";
 import UploadindUiComponent from "./uploadindPopUp/uploadindUiComponent";
 
 // ─── Redux actions — DataRoom ─────────────────────────────────────────────────
@@ -293,7 +294,6 @@ const DataRoom = () => {
 
   // ─── DOM refs ─────────────────────────────────────────────────────────────
   /** Ref for the search bar container — used for outside-click detection. */
-  const searchBarRef = useRef();
   /** Ref for the file three-dot menu — used for outside-click detection. */
   const threedotFile = useRef();
   /** Ref for the folder three-dot menu — used for outside-click detection. */
@@ -416,12 +416,11 @@ const DataRoom = () => {
   const [detailView, setDetailView] = useState(false);
 
   // ─── Search state ─────────────────────────────────────────────────────────
-  /** True when the search input dropdown is visible. */
-  const [searchbarshow, setSearchbarshow] = useState(false);
+  // filters, result chips, dropdown open flag and "results screen open" flag
+  const search = useDataRoomSearch();
+  const { setSearchTabOpen, searchTabOpen } = search;
   /** True when search filter options are expanded. */
   const [searchoptions, setSearchoptions] = useState(false);
-  /** True when the full search-results panel is open (replaces the main table). */
-  const [searchTabOpen, setSearchTabOpen] = useState(false);
 
   // ─── Data listing state ───────────────────────────────────────────────────
   /** Flat array of file/folder records currently displayed in the table. */
@@ -454,36 +453,6 @@ const DataRoom = () => {
 
   // ─── Snack-bar notification state ────────────────────────────────────────
   const [show, SnackBar] = useSnackbar();
-  /**
-   * Search query payload sent to the search API.
-   * Type/date/owner filters are toggled individually as boolean flags.
-   */
-  const [searchDataFields, setSearchDataFields] = useState({
-    UserID: userID ? parseInt(userID) : 0,
-    OrganizationID: organizationID ? parseInt(organizationID) : organizationID,
-    StatusID: 3,
-    Title: "",
-    isDocument: false,
-    isSpreadSheet: false,
-    isPresentation: false,
-    isForms: false,
-    isPDF: false,
-    isFolders: false,
-    isVideos: false,
-    isAudios: false,
-    isSites: false,
-    isImages: false,
-    LastModifiedStartDate: "",
-    LastModifiedEndDate: "",
-    UserIDToSearch: 0,
-    isOwnedByMe: 2,
-    isSpecificUser: false,
-    sRow: 0,
-    Length: 10,
-    SortBy: 1,
-    isDescending: false,
-  });
-
   /** Controls visibility of the date-filter dropdown popover. */
   const [visible, setVisible] = useState(false);
 
@@ -505,14 +474,6 @@ const DataRoom = () => {
       value: "4",
     },
   ];
-
-  /** Active filter chips from the search results panel (Date / Type / Location / People). */
-  const [searchResultsFields, setSearchResultFields] = useState({
-    Date: null,
-    Type: null,
-    Location: null,
-    People: null,
-  });
 
   /** Currently selected date-filter option shown in the column header label. */
   const [selectedValue, setSelectValue] = useState({
@@ -629,30 +590,6 @@ const DataRoom = () => {
    * Cleans up folderID, setTableView, and BoardDeckFolderID on unmount.
    */
   useEffect(() => {
-    try {
-      window.addEventListener("click", async function (e) {
-        let clsname = e.target.className;
-        if (typeof clsname === "string") {
-          let arr = clsname && clsname.split("_");
-          if (arr !== undefined) {
-            if (searchbarshow === true) {
-              if (
-                arr[0] !== "DataRoom" &&
-                arr[1] !== "Drop" &&
-                arr[2] !== "Down" &&
-                arr[3] !== "searchBar"
-              ) {
-                setSearchbarshow(false);
-              }
-            } else if (arr[2] === "dataRoomSearchInput") {
-              setSearchbarshow(true);
-            }
-          }
-        }
-      });
-    } catch (error) {
-      console.error("src/container/DataRoom/DataRoom.js:", error);
-    }
     let viewFol_action = localStorage.getItem("viewFolderLink");
     let documentViewer = localStorage.getItem("documentViewer");
     if (docSignedCrAction === null) {
@@ -3533,7 +3470,6 @@ const DataRoom = () => {
   /**
    * Global document click handler that closes floating UI elements when the
    * user clicks outside of them:
-   *   - `searchBarRef`   → hides the search bar if `searchbarshow` is true.
    *   - `threedotFolder` → hides the folder context menu if
    *                        `optionsFolderisShown` is true.
    *   - `threedotFile`   → hides the file context menu if
@@ -3541,13 +3477,6 @@ const DataRoom = () => {
    * @param {MouseEvent} event - The native click event.
    */
   const handleOutsideClick = (event) => {
-    if (
-      searchBarRef.current &&
-      !searchBarRef.current.contains(event.target) &&
-      searchbarshow
-    ) {
-      setSearchbarshow(false);
-    }
     if (
       threedotFolder.current &&
       !threedotFolder.current.contains(event.target) &&
@@ -3666,7 +3595,7 @@ const DataRoom = () => {
 
   /**
    * Mounts/re-mounts the global `click` listener for `handleOutsideClick`.
-   * Deps: `searchbarshow`, `optionsFileisShown`, `optionsFolderisShown` —
+   * Deps: `optionsFileisShown`, `optionsFolderisShown` —
    * ensures the handler always closes over the current visibility flags.
    */
   // const handleUploadDocuemtuploadOptions = () => { }
@@ -3675,7 +3604,7 @@ const DataRoom = () => {
     return () => {
       document.removeEventListener("click", handleOutsideClick);
     };
-  }, [searchbarshow, optionsFileisShown, optionsFolderisShown]);
+  }, [optionsFileisShown, optionsFolderisShown]);
 
   /**
    * Confirms folder deletion — dispatches `deleteFolder` with the pending
@@ -3956,17 +3885,9 @@ const DataRoom = () => {
                 <>
                   {/* ── Search bar ────────────────────────────────────────────── */}
                   <Col lg={8} md={8} sm={12} className='d-flex gap-3 justify-content-between align-items-center'>
-                    <div className="w-100">
-                      <SearchBarComponent
-                        setSearchDataFields={setSearchDataFields}
-                        searchDataFields={searchDataFields}
-                        setSearchTabOpen={setSearchTabOpen}
-                        searchTabOpen={searchTabOpen}
-                        setSearchbarshow={setSearchbarshow}
-                        searchbarshow={searchbarshow}
-                        setSearchResultFields={setSearchResultFields}
-                        searchResultsFields={searchResultsFields}
-                      />
+                    {/* Search input and its popups: 80% wide, pushed to the right next to the view buttons */}
+                    <div className="w-100" style={{ maxWidth: "80%", marginLeft: "auto" }}>
+                      <SearchBarComponent {...search} />
                     </div>
                     <span className={styles["lsit_grid_buttons"]}>
                       <Button
@@ -4094,14 +4015,10 @@ const DataRoom = () => {
                   {/* Search results overlay replaces normal listing */}
                   {searchTabOpen ? (
                     <SearchComponent
-                      setSearchDataFields={setSearchDataFields}
-                      searchDataFields={searchDataFields}
+                      {...search}
                       getFolderDocuments={getFolderDocuments}
                       gridbtnactive={gridbtnactive}
                       listviewactive={listviewactive}
-                      setSearchResultFields={setSearchResultFields}
-                      searchResultsFields={searchResultsFields}
-                      setSearchTabOpen={setSearchTabOpen}
                       showShareFolderModal={showShareFolderModal}
                       showShareFileModal={showShareFileModal}
                       setShowreanmemodal={setShowreanmemodal}
