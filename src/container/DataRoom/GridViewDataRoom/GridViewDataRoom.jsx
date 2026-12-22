@@ -57,11 +57,17 @@ import {
 } from "../../../commen/functions/validations";
 import { getAnnotationsOfDataroomAttachement } from "../../../store/actions/webVieverApi_actions";
 import MenuPopover from "../../../components/elements/popover";
+import {
+  SHARED_SORT_BY,
+  SORT_BY,
+} from "../../../commen/functions/dataRoomSort";
 const GridViewDataRoom = ({
   data,
   setSearchTabOpen,
   setDetailView,
   setFileDataforAnalyticsCount,
+  sort,
+  onSort,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -75,33 +81,25 @@ const GridViewDataRoom = ({
   const currentView = Number(localStorage.getItem("setTableView"));
   const [showrenameFile, setShowRenameFile] = useState(false);
   const [shareFileModal, setShareFileModal] = useState(false);
-  const [sortIon, setSortIcon] = useState(false);
   const [showrenameFolder, setShowreanmeFolder] = useState(false);
   const [folderId, setFolderId] = useState(0);
   const [fileName, setFileName] = useState("");
   const [folderName, setFolderName] = useState("");
   const [isRenameFolderData, setRenameFolderData] = useState(null);
-  const [filterValue, setFilterValue] = useState({
-    label: "Name",
-    value: 1,
-  });
-  const [filterShareTabValue, setFilteShareTabrValue] = useState({
-    label: "Name",
-    value: 2,
-  });
   const filterOptionsValues = [
-    { label: "Name", value: 1 },
-    { label: "Last-modifed", value: 2 },
-    { label: "Last-modified-by-me", value: 3 },
-    { label: "Last-open-by-me", value: 4 },
+    { label: "Name", value: SORT_BY.NAME },
+    { label: "Last-modifed", value: SORT_BY.MODIFIED_DATE },
+    { label: "Last-modified-by-me", value: SORT_BY.MODIFIED_BY },
+    { label: "Last-open-by-me", value: SORT_BY.OPENED_BY },
+    { label: "Owner", value: SORT_BY.OWNER },
   ];
   const filterOptionsShareTab = [
-    { label: "Share-date", value: 2 },
-    { label: "Name", value: 1 },
-    { label: "Last-modifed", value: 3 },
-    { label: "Last-modified-by-me", value: 4 },
-    { label: "Last-open-by-me", value: 5 },
+    { label: "Share-date", value: SHARED_SORT_BY.SHARED_DATE },
+    { label: "Name", value: SHARED_SORT_BY.NAME },
   ];
+  const sortOptions =
+    currentView === 2 ? filterOptionsShareTab : filterOptionsValues;
+  const selectedSort = sortOptions.find((option) => option.value === sort.sortBy);
 
   const [isDataforGrid, setDataForGrid] = useState([]);
 
@@ -129,56 +127,6 @@ const GridViewDataRoom = ({
     } else {
       localStorage.setItem("setTableView", 3);
     }
-  };
-
-  const handleClickFilter = (filterValue) => {
-    setFilterValue({
-      label: filterValue.label,
-      value: filterValue.value,
-    });
-    if (filterValue.value === 1) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 1, sortIon),
-      );
-    } else if (filterValue.value === 2) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 2, sortIon),
-      );
-    } else if (filterValue.value === 3) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 3, sortIon),
-      );
-    } else if (filterValue.value === 4) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 4, sortIon),
-      );
-    }
-  };
-
-  const handleShareTabFilter = (filterValue) => {
-    if (filterValue.value === 1) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 1, sortIon),
-      );
-    } else if (filterValue.value === 2) {
-      dispatch(
-        getDocumentsAndFolderApi(navigate, currentView, t, 2, 2, sortIon),
-      );
-    }
-    setFilteShareTabrValue({
-      label: filterValue.label,
-      value: filterValue.value,
-    });
-  };
-
-  const handleClickSortDecsending = () => {
-    setSortIcon(false);
-    dispatch(getDocumentsAndFolderApi(navigate, currentView, t, 2, 1, true));
-  };
-
-  const handleClickSortAscending = () => {
-    setSortIcon(true);
-    dispatch(getDocumentsAndFolderApi(navigate, currentView, t, 2, 1, false));
   };
 
   const showShareFileModal = (id, name) => {
@@ -383,99 +331,38 @@ const GridViewDataRoom = ({
               md={12}
               lg={12}
               className='d-flex gap-2 align-items-center justify-content-start'>
-              {currentView === 1 || currentView === 3 || currentView === 4 ? (
-                <>
-                  <Dropdown
-                    drop='down'
-                    align='start'
-                    className={`${
-                      styles["options_dropdown"]
-                    } ${"dataroom_options"}`}>
-                    <Dropdown.Toggle id='dropdown-autoclose-true'>
-                      <span className={styles["Name_heading__gridView"]}>
-                        {t(filterValue.label)}
-                      </span>
-                      {/* {filterValue.label} */}
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu>
-                      {filterOptionsValues.map((data, index) => {
-                        return (
-                          <Dropdown.Item
-                            key={index}
-                            onClick={() => handleClickFilter(data)}>
-                            {t(data.label)}
-                          </Dropdown.Item>
-                        );
-                      })}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                  {sortIon ? (
-                    <img
-                      src={ArrowUp}
-                      width='15.02px'
-                      height='10.71px'
-                      alt=''
-                      className={styles["sortIconGrid"]}
-                      onClick={handleClickSortDecsending}
-                    />
-                  ) : (
-                    <img
-                      src={ArrowDown}
-                      alt=''
-                      width='15.02px'
-                      height='10.71px'
-                      className={styles["sortIconGrid"]}
-                      onClick={handleClickSortAscending}
-                    />
-                  )}
-                </>
-              ) : (
-                <>
-                  <Dropdown
-                    drop='down'
-                    align='start'
-                    className={`${
-                      styles["options_dropdown"]
-                    } ${"dataroom_options"}`}>
-                    <Dropdown.Toggle id='dropdown-autoclose-true'>
-                      <span className={styles["Name_heading__gridView"]}>
-                        {t(filterShareTabValue.label)}
-                      </span>
-                      {/* {filterValue.label} */}
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu>
-                      {filterOptionsShareTab.map((data, index) => {
-                        return (
-                          <Dropdown.Item
-                            key={index}
-                            onClick={() => handleShareTabFilter(data)}>
-                            {t(data.label)}
-                          </Dropdown.Item>
-                        );
-                      })}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                  {sortIon ? (
-                    <img
-                      src={ArrowUp}
-                      width='15.02px'
-                      className={styles["sortIconGrid"]}
-                      onClick={handleClickSortDecsending}
-                      alt=''
-                      height='10.71px'
-                    />
-                  ) : (
-                    <img
-                      src={ArrowDown}
-                      width='15.02px'
-                      className={styles["sortIconGrid"]}
-                      alt=''
-                      height='10.71px'
-                      onClick={handleClickSortAscending}
-                    />
-                  )}
-                </>
-              )}
+              <Dropdown
+                drop='down'
+                align='start'
+                className={`${styles["options_dropdown"]} ${"dataroom_options"}`}>
+                <Dropdown.Toggle id='dropdown-autoclose-true'>
+                  <span className={styles["Name_heading__gridView"]}>
+                    {t(selectedSort?.label ?? "Name")}
+                  </span>
+                </Dropdown.Toggle>
+                <Dropdown.Menu>
+                  {sortOptions.map((option) => (
+                    <Dropdown.Item
+                      key={option.value}
+                      onClick={() =>
+                        onSort({ ...sort, sortBy: option.value })
+                      }>
+                      {t(option.label)}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown>
+              {/* arrow down = descending, arrow up = ascending */}
+              <img
+                src={sort.isDescending ? ArrowDown : ArrowUp}
+                width='15.02px'
+                height='10.71px'
+                alt=''
+                className={styles["sortIconGrid"]}
+                onClick={() =>
+                  onSort({ ...sort, isDescending: !sort.isDescending })
+                }
+              />
             </Col>
             <Col sm={12} md={12} lg={12}>
               <span className={styles["border_bottom__gridView"]}></span>
@@ -491,7 +378,6 @@ const GridViewDataRoom = ({
               ? isDataforGrid
                   .filter((data) => data.isFolder === true)
                   .map((fileData, index) => {
-                    console.log(fileData, "fileDatafileData");
                     const getMenuPopover = (listData) => (
                       <MenuPopover
                         imageImage={threedots_dataroom}

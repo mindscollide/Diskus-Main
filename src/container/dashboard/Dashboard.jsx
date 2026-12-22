@@ -239,6 +239,7 @@ import {
   fileSharedMQTT,
   folderRemoveMQTT,
   folderSharedMQTT,
+  itemRenamedMQTT,
 } from "../../store/actions/DataRoom_actions";
 import MobileAppPopUpModal from "../pages/UserMangement/ModalsUserManagement/MobileAppPopUpModal/MobileAppPopUpModal";
 import LeaveVideoIntimationModal from "../../components/layout/talk/videoCallScreen/LeaveVideoIntimationModal/LeaveVideoIntimationModal";
@@ -5636,6 +5637,22 @@ const Dashboard = () => {
             } catch (error) {
               console.error("src/container/dashboard/Dashboard.js:", error);
             }
+          } else if (
+            ["file_renamed", "folder_renamed"].includes(
+              data.payload.message.toLowerCase(),
+            )
+          ) {
+            // FILE_RENAMED also sends the file in folderID / folderName
+            const { fileID, folderID, fileName, folderName } = data.payload;
+            setNotificationID(id);
+            dispatch(
+              itemRenamedMQTT({
+                id: Number(fileID ?? folderID),
+                name: fileName ?? folderName,
+                isFolder:
+                  data.payload.message.toLowerCase() === "folder_renamed",
+              }),
+            );
           }
           if (
             data.payload.message.toLowerCase() ===

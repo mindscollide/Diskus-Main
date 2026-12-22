@@ -11,6 +11,7 @@ import {
   dataBehaviour,
   deleteSharedFileDataroom,
   deleteSharedFolderDataroom,
+  getLastSearchRequest,
   searchDocumentsAndFoldersApi,
 } from "../../../store/actions/DataRoom_actions";
 import {
@@ -30,9 +31,15 @@ import {
   getTypeFlags,
 } from "./searchPayload";
 import { getSearchColumns } from "./searchColumns";
+import {
+  getNextSort,
+  scrollListToTop,
+  SORT_BY,
+} from "../../../commen/functions/dataRoomSort";
 import SearchResultsFilters from "./SearchResultsFilters";
 import SearchResultsList from "./SearchResultsList";
 import CustomDateRangeModal from "./CustomDateRangeModal";
+import useSearchRealtime from "./useSearchRealtime";
 
 const SearchComponent = ({
   setSearchDataFields,
@@ -68,9 +75,11 @@ const SearchComponent = ({
   const [dateValue, setDateValue] = useState(t("Date-modified"));
   const [selectedStartDate, setSelectedStartDate] = useState(null);
   const [selectedEndDate, setSelectedEndDate] = useState(null);
-  const [allDocumentsTitleSorter, setAllDocumentsTitleSorter] = useState(null);
-  const [allOwnerSorter, setAllOwnerSorter] = useState(null);
-  const [allLastModifiedSorter, setAllLastModifiedSorter] = useState(null);
+  // selected column, kept in the search fields so filters and scroll use it too
+  const sort = {
+    sortBy: searchDataFields.SortBy,
+    isDescending: searchDataFields.isDescending,
+  };
   const userID = localStorage.getItem("userID");
   const organizationID = localStorage.getItem("organizationID");
   const ids = { userID, organizationID };
@@ -82,27 +91,29 @@ const SearchComponent = ({
     }
   }, []);
 
-  // Column header sort (1 = name, 2 = owner, 3 = last modified): flips the
-  // direction of that column and searches again
-  const handeClickSortingFunc = async (statusID) => {
-    const setSorter = {
-      1: setAllDocumentsTitleSorter,
-      2: setAllOwnerSorter,
-      3: setAllLastModifiedSorter,
-    }[Number(statusID)];
-    if (!setSorter) return;
+  // Filters of the results on screen (same request as the one that was sent)
+  const getCurrentRequest = () =>
+    getLastSearchRequest() ?? buildSearchPayload(searchDataFields, ids);
 
-    setSorter((order) => {
-      const isDescending = order !== "descend";
-      const data = buildSearchPayload(searchDataFields, ids, {
-        UserIDToSearch: 0,
-        isSpecificUser: false,
-        SortBy: Number(statusID),
-        isDescending,
-      });
-      dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
-      return isDescending ? "descend" : "ascend";
+  // Sort the results (column header or grid dropdown)
+  const applySort = (next) => {
+    scrollListToTop();
+    setSearchDataFields({
+      ...searchDataFields,
+      SortBy: next.sortBy,
+      isDescending: next.isDescending,
     });
+    const data = {
+      ...getCurrentRequest(),
+      sRow: 0,
+      SortBy: next.sortBy,
+      isDescending: next.isDescending,
+    };
+    dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
+  };
+
+  const handeClickSortingFunc = (sortBy) => {
+    applySort(getNextSort(sort, sortBy));
   };
 
   const handleLinkClick = (e, record) => {
@@ -266,15 +277,21 @@ const SearchComponent = ({
     DataRoomReducer.SearchFileListCount,
   ]);
 
+  // MQTT: add / update / remove rows without searching again
+  useSearchRealtime({
+    rows: searchAllData,
+    setRows: setSearchAllData,
+    setTotalRecords,
+    setLoadedRows: setSRowsData,
+    getFilters: getCurrentRequest,
+    people: searchResultsFields?.People,
+  });
+
   // api call onscroll
   const handleScroll = async (e) => {
     if (sRowsData <= totalRecords) {
       await dispatch(dataBehaviour(true));
-      let data = buildSearchPayload(searchDataFields, ids, {
-        UserIDToSearch: 0,
-        isSpecificUser: false,
-        sRow: sRowsData,
-      });
+      const data = { ...getCurrentRequest(), sRow: sRowsData };
 
       await dispatch(searchDocumentsAndFoldersApi(navigate, t, data, 1));
     }
@@ -328,7 +345,7 @@ const SearchComponent = ({
       setSearchDataFields({
         ...searchDataFields,
         isOwnedByMe: 3,
-        isSpecificUser: 3,
+        isSpecificUser: true,
         UserIDToSearch: parseInt(event.value),
       });
       const data = buildSearchPayload(searchDataFields, ids, {
@@ -422,12 +439,17 @@ const SearchComponent = ({
     await dispatch(dataBehaviour(false));
   };
 
+  const sorterFor = (sortBy) => {
+    if (sort.sortBy !== sortBy) return null;
+    return sort.isDescending ? "descend" : "ascend";
+  };
+
   const columns = getSearchColumns({
     t,
     sorters: {
-      name: allDocumentsTitleSorter,
-      owner: allOwnerSorter,
-      modified: allLastModifiedSorter,
+      name: sorterFor(SORT_BY.NAME),
+      owner: sorterFor(SORT_BY.OWNER),
+      modified: sorterFor(SORT_BY.MODIFIED_DATE),
     },
     onSort: handeClickSortingFunc,
     onOpenFolder: getFolderDocuments,
@@ -460,6 +482,8 @@ const SearchComponent = ({
         gridbtnactive={gridbtnactive}
         listviewactive={listviewactive}
         columns={columns}
+        sort={sort}
+        onSort={applySort}
         setSearchTabOpen={setSearchTabOpen}
         setDetailView={setDetailView}
       />

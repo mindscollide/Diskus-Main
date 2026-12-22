@@ -51,6 +51,7 @@ const initialState = {
   FolderSharedMQTT: null,
   FileRemoveMQTT: null,
   FolderRemoveMQTT: null,
+  ItemRenamedMQTT: null,
   BreadCrumbsList: [],
   fileSharePermissionData: null,
   meetingVideoRecording: null,
@@ -901,6 +902,12 @@ const DataRoomReducer = (state = initialState, action) => {
       return {
         ...state,
         FolderSharedMQTT: action.response,
+      };
+    }
+    case actions.DATAROOM_ITEM_RENAMED_MQTT: {
+      return {
+        ...state,
+        ItemRenamedMQTT: action.response,
       };
     }
     case actions.DATAROOM_FILE_REMOVE_MQTT: {

@@ -51,6 +51,8 @@ const SearchResultsList = ({
   gridbtnactive,
   listviewactive,
   columns,
+  sort,
+  onSort,
   setSearchTabOpen,
   setDetailView,
 }) => {
@@ -102,6 +104,8 @@ const SearchResultsList = ({
       {gridbtnactive ? (
         <GridViewDataRoom
           data={data}
+          sort={sort}
+          onSort={onSort}
           optionsforFolder={optionsforFolder(t)}
           optionsforFile={optionsforFile(t)}
           setSearchTabOpen={setSearchTabOpen}

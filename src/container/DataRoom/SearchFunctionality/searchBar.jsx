@@ -15,6 +15,7 @@ import {
   buildSearchPayload,
   getRawDateRange,
   getTypeFlags,
+  SEARCH_DEFAULT_SORT,
 } from "./searchPayload";
 import FileTypePopup from "./FileTypePopup";
 import AdvancedFiltersPopup from "./AdvancedFiltersPopup";
@@ -117,7 +118,12 @@ const SearchBarComponent = ({
   const handleChangeDocuments = (documentID) => {
     const typeFlags = getTypeFlags(documentID);
     if (typeFlags) {
-      setSearchDataFields({ ...searchDataFields, ...typeFlags });
+      // the new search starts with the default sorting
+      setSearchDataFields({
+        ...searchDataFields,
+        ...typeFlags,
+        ...SEARCH_DEFAULT_SORT,
+      });
     }
     const data = buildDefaultSearchFields(ids, typeFlags);
     dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
@@ -145,7 +151,7 @@ const SearchBarComponent = ({
     setSearchbarsearchoptions(false);
     setSearchbarshow(false);
             setCustomRangeVisible(false);
-    setSearchDataFields(buildDefaultSearchFields(ids, { SortBy: 0 }));
+    setSearchDataFields(buildDefaultSearchFields(ids));
     setSearchResultFields(EMPTY_RESULT_FIELDS);
     setSearchResultBoxFields(EMPTY_BOX_FIELDS);
     setSelectedEndDate(null);

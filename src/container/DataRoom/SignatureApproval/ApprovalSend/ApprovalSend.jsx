@@ -29,6 +29,7 @@ import DescendIcon from "../../../../assets/images/sortingIcons/SorterIconDescen
 import AscendIcon from "../../../../assets/images/sortingIcons/SorterIconAscend.png";
 import ArrowDownIcon from "../../../../assets/images/sortingIcons/Arrow-down.png";
 import ArrowUpIcon from "../../../../assets/images/sortingIcons/Arrow-up.png";
+import { scrollListToTop } from "../../../../commen/functions/dataRoomSort";
 import { Checkbox, Dropdown, Menu } from "antd";
 import { Button } from "../../../../components/elements";
 import { useTableScrollBottom } from "../../../../commen/functions/useTableScrollBottom";
@@ -162,6 +163,7 @@ const ApprovalSend = () => {
   );
 
   const handleSortingFunc = async (sortTab) => {
+    scrollListToTop();
     if (sortTab === "title") {
       setSortingData({
         ...sortingData,

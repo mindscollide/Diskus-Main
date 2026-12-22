@@ -1,4 +1,5 @@
 import { dateConverterIntoUTCForDataroom } from "../../../commen/functions/date_formater";
+import { getDefaultSort } from "../../../commen/functions/dataRoomSort";
 
 // The file-type switches of the search request.
 export const TYPE_FLAG_KEYS = [
@@ -37,6 +38,10 @@ const TYPE_OPTION_FLAGS = {
 // Returns the flags for a "Type" option, or undefined for an unknown option.
 export const getTypeFlags = (optionValue) => TYPE_OPTION_FLAGS[optionValue];
 
+// Search follows the "All" tab: newest first by default
+const { sortBy, isDescending } = getDefaultSort(3);
+export const SEARCH_DEFAULT_SORT = { SortBy: sortBy, isDescending };
+
 /**
  * A fresh search: no filters, "anywhere in the Data Room", first page.
  * Used as the reset state and as the body of the quick-search requests.
@@ -56,8 +61,7 @@ export const buildDefaultSearchFields = (ids, overrides = {}) => ({
   isSpecificUser: false,
   sRow: 0,
   Length: 10,
-  SortBy: 1,
-  isDescending: false,
+  ...SEARCH_DEFAULT_SORT,
   ...overrides,
 });
 
@@ -88,7 +92,7 @@ export const buildSearchPayload = (fields, ids, overrides = {}) => {
     isSpecificUser: fields.isSpecificUser,
     sRow: 0,
     Length: 10,
-    SortBy: 1,
+    SortBy: fields.SortBy,
     isDescending: fields.isDescending,
     ...overrides,
   };
@@ -133,12 +137,6 @@ export const getDateRange = (optionValue, now = new Date()) => {
   if (optionValue === 1) {
     // Any time
     return { startDate: null, endDate: null, payloadStart: "", payloadEnd: "" };
-  }
-  if (optionValue === 2) {
-    // Today: already converted, so it is kept and sent as it is
-    const startDate = dateConverterIntoUTCForDataroom(now, 1);
-    const endDate = dateConverterIntoUTCForDataroom(now, 2);
-    return { startDate, endDate, payloadStart: startDate, payloadEnd: endDate };
   }
   const range = getRawDateRange(optionValue, now);
   if (!range) return null;

@@ -5523,7 +5523,6 @@ body[dir="rtl"] .ant-result-subtitle {
 }
 body[dir="rtl"] .dataroom_options .dropdown-menu {
   z-index: 100 !important;
-  height: 100% !important;
 }
 .dataroom_options {
   z-index: 100 !important;
@@ -5542,9 +5541,13 @@ body[dir="rtl"] .dataroom_options .dropdown-menu {
   min-height: max-content;
 }
 
+/* RTL: open below the button, right edges aligned */
 body[dir="rtl"] .dataroom_options .dropdown-menu.show {
-  top: 0px !important;
-  min-height: max-content;
+  top: 30px !important;
+  right: 0 !important;
+  left: auto !important;
+  bottom: auto !important;
+  text-align: right;
 }
 
 .dataroom_options .dropdown-menu.show .dropdown-item {

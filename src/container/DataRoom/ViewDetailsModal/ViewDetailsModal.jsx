@@ -119,7 +119,7 @@ const ViewDetailsModal = ({
       let Data = { FileID: documentDetails?.ownerDetails?.id };
       setFolderId(documentDetails?.ownerDetails?.id);
       setFileName(documentDetails?.name);
-      dispatch(getSharedFileUsersApi(navigate, Data, t, setShareFileModal));
+      dispatch(getSharedFileUsersApi(navigate, Data, t, setShareFileModal, setDetailView));
     } else if (
       documentDetails.type.toLowerCase().includes("Folder".toLowerCase())
     ) {
@@ -127,7 +127,7 @@ const ViewDetailsModal = ({
 
       setFolderId(documentDetails?.ownerDetails?.id);
       setFolderName(documentDetails?.name);
-      dispatch(getSharedFolderUsersApi(navigate, Data, t, setSharefoldermodal));
+      dispatch(getSharedFolderUsersApi(navigate, Data, t, setSharefoldermodal, setDetailView));
     }
   };
 
@@ -149,7 +149,7 @@ const ViewDetailsModal = ({
           ownerDetails: {
             id:
               DatafileandFolderDetails.type.toLowerCase() ===
-              "Folder".toLowerCase()
+                "Folder".toLowerCase()
                 ? DatafileandFolderDetails.ownerDetails.folderID
                 : DatafileandFolderDetails.ownerDetails.fileID,
             userID: DatafileandFolderDetails.ownerDetails.userID,
@@ -278,15 +278,14 @@ const ViewDetailsModal = ({
                                       height='30px'
                                       width='30px'
                                       className={`${styles["profileClass"]} title_tooltip`}
-                                      title={`${data.userName} can ${
-                                        data.permissionID === 1
+                                      title={`${data.userName} can ${data.permissionID === 1
                                           ? "view"
                                           : data.permissionID === 2
                                             ? "edit"
                                             : data.permissionID === 3
                                               ? "view and edit"
                                               : null
-                                      }`}
+                                        }`}
                                     />
                                   );
                                 },
@@ -331,25 +330,24 @@ const ViewDetailsModal = ({
                     <Row className='mt-2'>
                       <Col lg={12} md={12} sm={12}>
                         <span className={styles["owned_heading"]}>
-                          {`${t("Owned-by")} ${
-                            Number(documentDetails?.ownerDetails?.userID) ===
-                            Number(currentUserID)
+                          {`${t("Owned-by")} ${Number(documentDetails?.ownerDetails?.userID) ===
+                              Number(currentUserID)
                               ? t("You")
                               : `${documentDetails?.ownerDetails?.userName} ${t(
-                                  "Shared-with",
-                                )} `
-                          }`}
+                                "Shared-with",
+                              )} `
+                            }`}
                           {/* {t("Owned-by-you-shared-with")}{" "} */}
                           {documentDetails.sharedUsers.length > 0
                             ? documentDetails.sharedUsers.map((data, index) => (
-                                <React.Fragment key={index}>
-                                  {data.userName}
-                                  {index <
-                                    documentDetails.sharedUsers.length - 1 &&
-                                    " and "}{" "}
-                                  {/* Add comma if not the last user */}
-                                </React.Fragment>
-                              ))
+                              <React.Fragment key={index}>
+                                {data.userName}
+                                {index <
+                                  documentDetails.sharedUsers.length - 1 &&
+                                  " and "}{" "}
+                                {/* Add comma if not the last user */}
+                              </React.Fragment>
+                            ))
                             : null}
                         </span>
                       </Col>
@@ -437,7 +435,7 @@ const ViewDetailsModal = ({
                             <span
                               className={styles["DetialsHeading_subHeading"]}>
                               {Number(documentDetails?.ownerDetails?.userID) ===
-                              Number(currentUserID)
+                                Number(currentUserID)
                                 ? t("Me")
                                 : documentDetails?.ownerDetails?.userName}
                             </span>
@@ -454,20 +452,18 @@ const ViewDetailsModal = ({
                             </span>
                             <span
                               className={styles["DetialsHeading_subHeading"]}>
-                              {`${
-                                documentDetails?.openedDate !== ""
+                              {`${documentDetails?.openedDate !== ""
                                   ? newTimeFormaterAsPerUTCTalkDate(
-                                      documentDetails?.openedDate + "000000",
-                                      CurrentLanguage,
-                                    )
+                                    documentDetails?.openedDate + "000000",
+                                    CurrentLanguage,
+                                  )
                                   : ""
-                              } ${t("By")} ${
-                                Number(
+                                } ${t("By")} ${Number(
                                   documentDetails?.ownerDetails?.userID,
                                 ) === Number(currentUserID)
                                   ? t("Me")
                                   : documentDetails?.openedByUser
-                              }`}
+                                }`}
                             </span>
                           </Col>
                         </Row>
@@ -533,20 +529,18 @@ const ViewDetailsModal = ({
                             </span>
                             <span
                               className={styles["DetialsHeading_subHeading"]}>
-                              {`${
-                                documentDetails?.modifiedDate !== ""
+                              {`${documentDetails?.modifiedDate !== ""
                                   ? newTimeFormaterAsPerUTCTalkDate(
-                                      documentDetails?.modifiedDate + "000000",
-                                      CurrentLanguage,
-                                    )
+                                    documentDetails?.modifiedDate + "000000",
+                                    CurrentLanguage,
+                                  )
                                   : ""
-                              } ${t("By")} ${
-                                Number(
+                                } ${t("By")} ${Number(
                                   documentDetails?.ownerDetails?.userID,
                                 ) === Number(currentUserID)
                                   ? t("Me")
                                   : documentDetails?.modifiedByUser
-                              }`}
+                                }`}
                               {/* March 27, 2023 by Me */}
                             </span>
                           </Col>

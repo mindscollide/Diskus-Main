@@ -31,6 +31,7 @@ import {
   GetDataRoomFileSharedPersmission,
   getAnnotationOfDataroomAttachment,
 } from "../../commen/apis/Api_config";
+import { getActiveSort } from "../../commen/functions/dataRoomSort";
 import {
   DataRoomAllFilesDownloads,
   dataRoomApi,
@@ -532,8 +533,8 @@ const getFolderDocumentsApi = (
     OrganizationID: Number(OrganizationID),
     sRow: 0,
     Length: 10,
-    SortBy: sortValue ?? 1,
-    isDescending: isDescending ?? true,
+    SortBy: sortValue ?? getActiveSort().sortBy,
+    isDescending: isDescending ?? getActiveSort().isDescending,
   };
   return (dispatch) => {
     if (no !== 1) {
@@ -869,8 +870,8 @@ const getDocumentsAndFolderApi = (navigate, statusID, t, no, sort, order) => {
       UserID: parseInt(userID),
       OrganizationID: parseInt(organizationID),
       StatusID: parseInt(statusID),
-      SortBy: sort ?? 1,
-      isDescending: order ?? true,
+      SortBy: sort ?? getActiveSort(statusID).sortBy,
+      isDescending: order ?? getActiveSort(statusID).isDescending,
       sRow: 0,
       Length: 10,
     };
@@ -1036,8 +1037,8 @@ const getFolderDocumentsApiScrollBehaviour = (
     OrganizationID: Number(OrganizationID),
     sRow: Number(sRow),
     Length: 10,
-    SortBy: SortBy !== null && SortBy !== undefined ? Number(SortBy) : 1,
-    isDescending: order !== null && order !== undefined ? order : true,
+    SortBy: Number(SortBy ?? getActiveSort().sortBy),
+    isDescending: order ?? getActiveSort().isDescending,
   };
   return (dispatch) => {
     dispatch(tableSpinner(true));
@@ -2190,9 +2191,15 @@ const searchDocumentsAndFoldersApi_fail = (message) => {
   };
 };
 
+// Body of the latest search. Next pages (scroll) and re-sorting repeat it, so
+// they use exactly the same filters as the results on screen.
+let lastSearchRequest = null;
+const getLastSearchRequest = () => lastSearchRequest;
+
 // Get Documents And Folder API
 const searchDocumentsAndFoldersApi = (navigate, t, data, no) => {
   return (dispatch) => {
+    lastSearchRequest = data;
     if (no !== 1) {
       dispatch(searchDocumentsAndFoldersApi_init());
     }
@@ -2350,7 +2357,13 @@ const getSharedFileUser_fail = (message) => {
   };
 };
 
-const getSharedFileUsersApi = (navigate, data, t, setShareFileModal) => {
+const getSharedFileUsersApi = (
+  navigate,
+  data,
+  t,
+  setShareFileModal,
+  setDetailView = () => {},
+) => {
   return (dispatch) => {
     dispatch(getSharedFileUser_init());
     let form = new FormData();
@@ -2362,7 +2375,15 @@ const getSharedFileUsersApi = (navigate, data, t, setShareFileModal) => {
       .then(async (response) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
-          dispatch(getSharedFileUsersApi(navigate, data, t, setShareFileModal));
+          dispatch(
+            getSharedFileUsersApi(
+              navigate,
+              data,
+              t,
+              setShareFileModal,
+              setDetailView,
+            ),
+          );
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
             if (
@@ -2372,6 +2393,7 @@ const getSharedFileUsersApi = (navigate, data, t, setShareFileModal) => {
               dispatch(
                 getSharedFileUser_success(response.data.responseResult, ""),
               );
+              setDetailView(false);
               setShareFileModal(true);
               // dispatch();
             } else if (
@@ -2424,7 +2446,13 @@ const getSharedFolderUser_fail = (message) => {
   };
 };
 
-const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
+const getSharedFolderUsersApi = (
+  navigate,
+  data,
+  t,
+  setSharefoldermodal,
+  setDetailView = () => {},
+) => {
   return (dispatch) => {
     dispatch(getSharedFolderUser_init());
     let form = new FormData();
@@ -2437,7 +2465,13 @@ const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
         if (response.data.responseCode === 417) {
           await dispatch(RefreshToken(navigate, t));
           dispatch(
-            getSharedFolderUsersApi(navigate, data, t, setSharefoldermodal),
+            getSharedFolderUsersApi(
+              navigate,
+              data,
+              t,
+              setSharefoldermodal,
+              setDetailView,
+            ),
           );
         } else if (response.data.responseCode === 200) {
           if (response.data.responseResult.isExecuted === true) {
@@ -2448,6 +2482,7 @@ const getSharedFolderUsersApi = (navigate, data, t, setSharefoldermodal) => {
               dispatch(
                 getSharedFolderUser_success(response.data.responseResult, ""),
               );
+              setDetailView(false);
               setSharefoldermodal(true);
             } else if (
               response.data.responseResult.responseMessage.toLowerCase() ===
@@ -4107,6 +4142,13 @@ const folderSharedMQTT = (response) => {
     response,
   };
 };
+// { id, name, isFolder } of a file or folder renamed by another user
+const itemRenamedMQTT = (response) => {
+  return {
+    type: actions.DATAROOM_ITEM_RENAMED_MQTT,
+    response,
+  };
+};
 const fileRemoveMQTT = (response) => {
   return {
     type: actions.DATAROOM_FILE_REMOVE_MQTT,
@@ -4230,6 +4272,7 @@ const DataRoomFileSharingPermissionAPI = (
   };
 };
 export {
+  itemRenamedMQTT,
   folderRemoveMQTT,
   fileRemoveMQTT,
   fileSharedMQTT,
@@ -4266,6 +4309,7 @@ export {
   getFolderDocumentsApiScrollBehaviour,
   isFolder,
   searchDocumentsAndFoldersApi,
+  getLastSearchRequest,
   IsFileisExist,
   getRecentDocumentsApi,
   DataRoomDownloadFileApiFunc,

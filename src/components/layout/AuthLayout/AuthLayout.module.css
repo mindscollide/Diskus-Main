@@ -265,3 +265,71 @@ body[dir="rtl"] .languageSelector {
     z-index: 1;
   }
 }
+
+/* Tablet held upright: card in the middle with the tagline under it, instead of
+   two narrow columns with a lot of empty space around them. */
+@media screen and (min-width: 576px) and (max-width: 1199.98px) and (min-height: 850px) and (orientation: portrait) {
+  .auth_container {
+    position: relative;
+  }
+
+  .auth_row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    min-height: 82vh;
+    gap: 36px;
+  }
+
+  .auth_row > :not(.marketing_column) {
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .auth_row > :not(.marketing_column) > span {
+    zoom: 1.1;
+  }
+
+  /* static, so the swirl sits in the corner of the page, not of this block */
+  .auth_row > .marketing_column.marketing_column {
+    position: static !important;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .marketing_column > div:last-child {
+    position: static !important;
+    width: 0;
+    padding: 0;
+  }
+
+  .auth_row .Login_page_text {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    align-items: center;
+  }
+
+  .auth_row .Login_page_text h1 {
+    width: auto;
+    font-size: 34px !important;
+    line-height: 1.35;
+  }
+
+  .marketing_column .Auth_Icon {
+    width: 42vw;
+    right: -15vw;
+    bottom: -15vw;
+  }
+
+  body[dir="rtl"] .marketing_column .Auth_Icon {
+    left: -15vw;
+  }
+
+  .languageSelector {
+    right: 30px;
+  }
+}

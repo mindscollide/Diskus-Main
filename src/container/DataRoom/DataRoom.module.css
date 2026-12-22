@@ -1411,3 +1411,32 @@ body[dir="rtl"] .DataRoom_DropDown .dropdown-menu.show {
   margin-top: 0px !important;
   padding-top: 0 !important;
 }
+.search_bar_container{
+  width: 100%;
+  max-width: 70%;
+  margin-left: auto;
+}
+body[dir="rtl"] .search_bar_container{
+  width: 100%;
+  max-width: 70%;
+  margin: 0 !important;
+  margin-right: auto !important;
+  
+}
+/* Name column: icons keep their size, only the name shrinks */
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.nameCell img {
+  flex-shrink: 0;
+}
+
+.nameCell span {
+  min-width: 0;
+}

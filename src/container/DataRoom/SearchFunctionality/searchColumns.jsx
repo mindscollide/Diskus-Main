@@ -3,19 +3,18 @@ import { Row, Col } from "react-bootstrap";
 import { Tooltip } from "antd";
 import { Dash } from "react-bootstrap-icons";
 import styles from "../DataRoom.module.css";
-import sharedIcon from "../../../assets/images/shared_icon.svg";
-import folderColor from "../../../assets/images/folder_color.svg";
+import NameCell from "../NameCell";
 import DescendIcon from "../../../assets/images/sortingIcons/SorterIconDescend.png";
 import AscendIcon from "../../../assets/images/sortingIcons/SorterIconAscend.png";
 import ArrowDownIcon from "../../../assets/images/sortingIcons/Arrow-down.png";
 import ArrowUpIcon from "../../../assets/images/sortingIcons/Arrow-up.png";
 import dot from "../../../assets/images/Group 2898.svg";
 import { _justShowDateformat } from "../../../commen/functions/date_formater";
+import { SORT_BY } from "../../../commen/functions/dataRoomSort";
 import { fileFormatforSignatureFlow } from "../../../commen/functions/utils";
 import MenuPopover from "../../../components/elements/popover";
 import {
   getFileExtension,
-  getIconSource,
   optionsforFile,
   optionsforFileEditableNonShareable,
   optionsforFileEditor,
@@ -50,55 +49,6 @@ const getRowMenuOptions = (record) => {
     : optionsforFile;
 };
 
-// "Name" cell: folder or file icon + clickable name (+ shared icon)
-const NameCell = ({ text, data, onOpenFolder, onOpenFile }) => {
-  const sharedMark = data.isShared ? (
-    <img src={sharedIcon} alt='' draggable='false' />
-  ) : null;
-
-  if (data.isFolder) {
-    return (
-      <div
-        className={styles["dataFolderRow"]}
-        onClick={() => onOpenFolder(data.id)}>
-        <Tooltip
-          title={text}
-          showArrow={false}
-          placement='top'
-          className='d-flex gap-1'>
-          <img src={folderColor} alt='' draggable='false' />
-          <span className={`${styles["dataroom_table_heading"]} cursor-pointer`}>
-            {text}
-          </span>
-          {sharedMark}
-        </Tooltip>
-      </div>
-    );
-  }
-  return (
-    <section className={styles["fileRow"]}>
-      <Tooltip
-        title={text}
-        showArrow={false}
-        placement='top'
-        className='d-flex gap-1 align-items-center'>
-        <img
-          src={getIconSource(getFileExtension(data.name))}
-          alt=''
-          width={"25px"}
-          height={"25px"}
-        />
-        <span
-          onClick={(e) => onOpenFile(e, data)}
-          className={styles["dataroom_table_heading"]}>
-          {text}
-        </span>
-        {sharedMark}
-      </Tooltip>
-    </section>
-  );
-};
-
 // Same row key as the main Data Room table
 export const searchRowKey = (record) =>
   `${record.isFolder ? "folder" : "file"}-${record.id}`;
@@ -107,7 +57,7 @@ export const searchRowKey = (record) =>
  * Columns of the search results table.
  *
  * sorters: { name, owner, modified } -> "ascend" | "descend" | null
- * onSort(1 | 2 | 3): header click (1 = name, 2 = owner, 3 = last modified)
+ * onSort(sortBy): header click, see dataRoomSort.js
  */
 export const getSearchColumns = ({
   t,
@@ -133,13 +83,15 @@ export const getSearchColumns = ({
     align: "start",
     sortDirections: ["descend", "ascend"],
     ellipsis: true,
-    onHeaderCell: () => ({ onClick: () => onSort(1) }),
+    onHeaderCell: () => ({ onClick: () => onSort(SORT_BY.NAME) }),
     render: (text, data) => (
       <NameCell
-        text={text}
-        data={data}
-        onOpenFolder={onOpenFolder}
-        onOpenFile={onOpenFile}
+        name={text}
+        isFolder={data.isFolder}
+        isShared={data.isShared}
+        onOpen={(e) =>
+          data.isFolder ? onOpenFolder(data.id) : onOpenFile(e, data)
+        }
       />
     ),
   },
@@ -158,7 +110,7 @@ export const getSearchColumns = ({
     width: 160,
     align: "center",
     sortDirections: ["descend", "ascend"],
-    onHeaderCell: () => ({ onClick: () => onSort(2) }),
+    onHeaderCell: () => ({ onClick: () => onSort(SORT_BY.OWNER) }),
     render: (text) => <span className={styles["ownerName"]}>{text}</span>,
   },
   {
@@ -175,7 +127,7 @@ export const getSearchColumns = ({
     key: "modifiedDate",
     width: 160,
     align: "center",
-    onHeaderCell: () => ({ onClick: () => onSort(3) }),
+    onHeaderCell: () => ({ onClick: () => onSort(SORT_BY.MODIFIED_DATE) }),
     render: (text) => (
       <span className={styles["dataroom_table_heading"]}>
         {_justShowDateformat(text)}

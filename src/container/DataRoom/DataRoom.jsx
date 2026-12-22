@@ -91,6 +91,16 @@ import ApprovalSend from "./SignatureApproval/ApprovalSend/ApprovalSend";
 import SearchBarComponent from "./SearchFunctionality/searchBar";
 import SearchComponent from "./SearchFunctionality/searchComponent";
 import useDataRoomSearch from "./SearchFunctionality/useDataRoomSearch";
+import {
+  clearActiveSort,
+  getActiveSort,
+  getDefaultSort,
+  getNextSort,
+  scrollListToTop,
+  SHARED_SORT_BY,
+  SORT_BY,
+  setActiveSort,
+} from "../../commen/functions/dataRoomSort";
 import UploadindUiComponent from "./uploadindPopUp/uploadindUiComponent";
 
 // ─── Redux actions — DataRoom ─────────────────────────────────────────────────
@@ -163,7 +173,6 @@ import { useScrollerAuditBottom } from "../../commen/functions/useScrollerAuditB
 // ─── Context menu option sets (permission-based) ──────────────────────────────
 import {
   getFileExtension,
-  getIconSource,
   optionsforFile,
   optionsforFileEditableNonShareable,
   optionsforFileEditor,
@@ -199,7 +208,7 @@ import List_Selected from "../../assets/images/resolutions/List_Selected.svg";
 import Recentadded_emptyIcon from "../../assets/images/Recentadded_emptyIcon.png";
 import plus from "../../assets/images/Icon feather-folder.svg";
 import fileupload from "../../assets/images/Group 2891.svg";
-import sharedIcon from "../../assets/images/shared_icon.svg";
+import NameCell from "./NameCell";
 import folderColor from "../../assets/images/folder_color.svg";
 
 /**
@@ -429,22 +438,26 @@ const DataRoom = () => {
   const [sRowsData, setSRowsData] = useState(0);
   /** Total record count returned by the API (used to determine hasMore). */
   const [totalRecords, setTotalRecords] = useState(0);
-  /** Current sort field ID passed to the API. */
-  const [sortValue, setSortValue] = useState(1);
-  /** True = ascending sort order, false = descending. */
-  const [isAscending, setIsAscending] = useState(true);
   /** Currently selected filter for the date column (default: Last-modified). */
   const [filterValue, setFilterValue] = useState(0);
 
-  // ─── Column sort direction indicators ────────────────────────────────────
-  /** Sort direction ("ascend" | "descend" | null) for the Name column. */
-  const [allDocumentsTitleSorter, setAllDocumentsTitleSorter] = useState(null);
-  /** Sort direction for the Owner column. */
-  const [allOwnerSorter, setAllOwnerSorter] = useState(null);
-  /** Sort direction for the Last Modified / date column. */
-  const [allLastModifiedSorter, setAllLastModifiedSorter] = useState(null);
-  /** Sort direction for the Share Date column (Shared With Me tab). */
-  const [shareDateSorter, setShareDateSorter] = useState(null);
+  // ─── Sorting ──────────────────────────────────────────────────────────────
+  /** Selected column ({ sortBy, isDescending }), see dataRoomSort.js */
+  const [sort, setSort] = useState(() =>
+    getDefaultSort(localStorage.getItem("setTableView")),
+  );
+  // header icons, derived from the selected column
+  const sortDirection = sort.isDescending ? "descend" : "ascend";
+  const sorterFor = (...columns) =>
+    columns.includes(sort.sortBy) ? sortDirection : null;
+  const allDocumentsTitleSorter = sorterFor(SORT_BY.NAME);
+  const allOwnerSorter = sorterFor(SORT_BY.OWNER);
+  const allLastModifiedSorter = sorterFor(
+    SORT_BY.MODIFIED_DATE,
+    SORT_BY.MODIFIED_BY,
+    SORT_BY.OPENED_BY,
+  );
+  const shareDateSorter = sorterFor(SHARED_SORT_BY.SHARED_DATE);
 
   // ─── Analytics / details state ────────────────────────────────────────────
   /** Analytics data for the file/folder whose "Analytics" option was selected. */
@@ -590,6 +603,7 @@ const DataRoom = () => {
    * Cleans up folderID, setTableView, and BoardDeckFolderID on unmount.
    */
   useEffect(() => {
+    clearActiveSort();
     let viewFol_action = localStorage.getItem("viewFolderLink");
     let documentViewer = localStorage.getItem("documentViewer");
     if (docSignedCrAction === null) {
@@ -1020,6 +1034,19 @@ const DataRoom = () => {
     }
   }, [DataRoomReducer.FolderRemoveMQTT]);
 
+  // ─── MQTT: file / folder renamed ──────────────────────────────────────────
+  useEffect(() => {
+    const renamed = DataRoomReducer.ItemRenamedMQTT;
+    if (!renamed?.name) return;
+    setGetAllData((rows) =>
+      rows.map((row) =>
+        row.id === renamed.id && Boolean(row.isFolder) === renamed.isFolder
+          ? { ...row, name: renamed.name }
+          : row,
+      ),
+    );
+  }, [DataRoomReducer.ItemRenamedMQTT]);
+
   // ─── MQTT: folder shared ──────────────────────────────────────────────────
   /**
    * Real-time handler for an incoming "folder shared" MQTT push.
@@ -1183,6 +1210,7 @@ const DataRoom = () => {
     dispatch(BreadCrumbsList([]));
 
     setGetAllData([]);
+    resetSortForTab(2);
     localStorage.setItem("setTableView", 2);
     await dispatch(getDocumentsAndFolderApi(navigate, 2, t, 1));
     setSharedwithmebtn(true);
@@ -1201,6 +1229,7 @@ const DataRoom = () => {
     dispatch(BreadCrumbsList([]));
     setGetAllData([]);
 
+    resetSortForTab(1);
     localStorage.setItem("setTableView", 1);
     await dispatch(getDocumentsAndFolderApi(navigate, 1, t, 1));
     localStorage.removeItem("folderID");
@@ -1217,6 +1246,7 @@ const DataRoom = () => {
   const AllDocuments = async () => {
     setSRowsData(0);
     dispatch(BreadCrumbsList([]));
+    resetSortForTab(3);
     localStorage.setItem("setTableView", 3);
     localStorage.removeItem("folderID");
     setGetAllData([]);
@@ -1436,7 +1466,7 @@ const DataRoom = () => {
    * then closes the filter dropdown.
    */
   const handleApplyFilter = () => {
-    handeClickSortingFunc(1, selectedValue.value);
+    handeClickSortingFunc(selectedValue.value);
 
     setVisible(false);
   };
@@ -1450,6 +1480,7 @@ const DataRoom = () => {
       label: "Last-modified",
       value: 2,
     });
+    applySort(getDefaultSort(localStorage.getItem("setTableView")));
 
     setVisible(false);
   };
@@ -1502,273 +1533,50 @@ const DataRoom = () => {
   //
 
   // ─── Column sort handler ──────────────────────────────────────────────────
-  /**
-   * Toggles the sort direction for a given column and re-fetches the list.
-   *
-   * @param {number} viewValue - 1 or 3 = My Documents / All tab;
-   *                             other values = Shared With Me tab.
-   * @param {number} statusID  - Sort field:
-   *                             1 = Name, 2 = Last Modified, 3 = Modified by me,
-   *                             4 = Last opened by me, 5 = Owner.
-   *
-   * For folder-drill-down views (viewFolderID != null) the folder API is used;
-   * otherwise the root documents API is called.
-   * Each call toggles the corresponding sorter state between "ascend" and "descend".
-   */
-  const handeClickSortingFunc = (viewValue, statusID) => {
-    if (Number(viewValue) === 1 || Number(viewValue) === 3) {
-      // this is for All Tab and My Document tab
-      if (Number(statusID) === 1) {
-        // Document Name Sorter
-        setAllDocumentsTitleSorter((order) => {
-          if (order === "descend") {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  1,
-                  false,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            }
-
-            return "ascend";
-          } else {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  1,
-                  true,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            }
-            return "descend";
-          }
-        });
-      } else if (Number(statusID) === 5) {
-        //  Owner name sorting
-        setAllOwnerSorter((order) => {
-          if (order === "descend") {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  5,
-                  false,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            }
-
-            return "ascend";
-          } else {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  5,
-                  true,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            }
-            return "descend";
-          }
-        });
-      } else if (
-        Number(statusID) === 2 ||
-        Number(statusID) === 3 ||
-        Number(statusID) === 4
-      ) {
-        // Last Modified Date Sorter
-        setAllLastModifiedSorter((order) => {
-          if (order === "descend") {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            }
-
-            return "ascend";
-          } else {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            }
-
-            return "descend";
-          }
-        });
-      }
+  // Select a sorting and reload the list (folder contents or tab root) with it
+  const applySort = (next) => {
+    const statusID = Number(localStorage.getItem("setTableView") ?? 3);
+    const folderID = localStorage.getItem("folderID");
+    setActiveSort(statusID, next);
+    setSort(next);
+    scrollListToTop();
+    if (folderID !== null) {
+      dispatch(
+        getFolderDocumentsApi(
+          navigate,
+          Number(folderID),
+          t,
+          1,
+          null,
+          null,
+          next.sortBy,
+          next.isDescending,
+        ),
+      );
     } else {
-      if (Number(statusID) === 2) {
-        // Share Date
-        // setShareDateSorter
-        setShareDateSorter((order) => {
-          if (order === "descend") {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  false,
-                ),
-              );
-            }
-
-            return "ascend";
-          } else {
-            if (viewFolderID !== null) {
-              dispatch(
-                getFolderDocumentsApi(
-                  navigate,
-                  Number(viewFolderID),
-                  t,
-                  1,
-                  null,
-                  null,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            } else {
-              dispatch(
-                getDocumentsAndFolderApi(
-                  navigate,
-                  Number(currentView),
-                  t,
-                  1,
-                  Number(statusID),
-                  true,
-                ),
-              );
-            }
-
-            return "descend";
-          }
-        });
-      }
+      dispatch(
+        getDocumentsAndFolderApi(
+          navigate,
+          statusID,
+          t,
+          1,
+          next.sortBy,
+          next.isDescending,
+        ),
+      );
     }
+  };
+
+  /** Column header click. @param {number} sortBy - see dataRoomSort.js */
+  const handeClickSortingFunc = (sortBy) => {
+    applySort(getNextSort(sort, sortBy));
+  };
+
+  // Each tab starts with its own default sorting
+  const resetSortForTab = (statusID) => {
+    clearActiveSort();
+    setSort(getDefaultSort(statusID));
+    setSelectValue({ label: "Last-modified", value: 2 });
   };
 
   // ─── Table column definitions ─────────────────────────────────────────────
@@ -1805,101 +1613,21 @@ const DataRoom = () => {
       ellipsis: true,
       onHeaderCell: () => ({
         onClick: () => {
-          handeClickSortingFunc(1, 1);
+          handeClickSortingFunc(SORT_BY.NAME);
         },
       }),
-      render: (text, data) => {
-        if (data.isShared) {
-          if (data.isFolder) {
-            return (
-              <div
-                className={`${styles["dataFolderRow"]}`}
-                onClick={() => getFolderDocuments(data.id, data)}>
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1'>
-                  <img src={folderColor} alt='' draggable='false' />
-                  {/* <abbr title={text} className='d-flex gap-1'> */}
-
-                  <span
-                    className={`${styles["dataroom_table_heading"]
-                      } ${"cursor-pointer"}`}>
-                    {text}
-                  </span>
-                  <img src={sharedIcon} alt='' draggable='false' />
-                </Tooltip>
-                {/* </abbr> */}
-              </div>
-            );
-          } else {
-            return (
-              <section className={styles["fileRow"]}>
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1 align-items-center'>
-                  <img
-                    src={getIconSource(getFileExtension(data.name))}
-                    alt=''
-                    width={"25px"}
-                    height={"25px"}
-                  />
-
-                  <span
-                    onClick={(e) => handleLinkClick(e, data)}
-                    className={styles["dataroom_table_heading"]}>
-                    {text}
-                  </span>
-                  <img src={sharedIcon} alt='' draggable='false' />
-                </Tooltip>
-              </section>
-            );
+      render: (text, data) => (
+        <NameCell
+          name={text}
+          isFolder={data.isFolder}
+          isShared={data.isShared}
+          onOpen={(e) =>
+            data.isFolder
+              ? getFolderDocuments(data.id, data)
+              : handleLinkClick(e, data)
           }
-        } else {
-          if (data.isFolder) {
-            return (
-              <div
-                className={`${styles["dataFolderRow"]}`}
-                onClick={() => getFolderDocuments(data.id, data)}>
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1'>
-                  <img src={folderColor} alt='' draggable='false' />
-
-                  <span
-                    className={`${styles["dataroom_table_heading"]
-                      } ${"cursor-pointer"}`}>
-                    {text}{" "}
-                  </span>
-                </Tooltip>
-              </div>
-            );
-          } else {
-            return (
-              <section className={styles["fileRow"]}>
-                <img
-                  src={getIconSource(getFileExtension(data.name))}
-                  alt=''
-                  width={"25px"}
-                  height={"25px"}
-                />
-                <Tooltip title={text} showArrow={false} placement='top'>
-                  <span
-                    onClick={(e) => handleLinkClick(e, data)}
-                    className={styles["dataroom_table_heading"]}>
-                    {text}
-                  </span>
-                </Tooltip>
-              </section>
-            );
-          }
-        }
-      },
+        />
+      ),
     },
     {
       title: (
@@ -1921,7 +1649,7 @@ const DataRoom = () => {
 
       onHeaderCell: () => ({
         onClick: () => {
-          handeClickSortingFunc(1, 5);
+          handeClickSortingFunc(SORT_BY.OWNER);
         },
       }),
       render: (text, record) => {
@@ -1958,7 +1686,7 @@ const DataRoom = () => {
       ),
       onHeaderCell: () => ({
         onClick: () => {
-          handeClickSortingFunc(1, selectedValue.value);
+          handeClickSortingFunc(selectedValue.value);
         },
       }),
       render: (text, data) => {
@@ -2217,21 +1945,6 @@ const DataRoom = () => {
    * in sync for controlled table state.
    */
   const handleSortChange = (pagination, filters, sorter) => {
-    if (sorter.field === "sharedDate") {
-      if (sorter.order === "ascend") {
-        setIsAscending(false);
-
-        dispatch(
-          getDocumentsAndFolderApi(navigate, currentView, t, 1, 2, false),
-        );
-      } else {
-        setIsAscending(true);
-
-        dispatch(
-          getDocumentsAndFolderApi(navigate, currentView, t, 1, 2, true),
-        );
-      }
-    }
     setFilteredInfo(filters);
     setSortedInfo(sorter);
   };
@@ -2254,93 +1967,18 @@ const DataRoom = () => {
       align: "start",
       ellipsis: true,
 
-      render: (text, data) => {
-        if (data.isShared) {
-          if (data.isFolder) {
-            return (
-              <div className={`${styles["dataFolderRow"]}`}>
-                <img src={folderColor} alt='' draggable='false' />
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1'>
-                  {" "}
-                  <span
-                    className={`${styles["dataroom_table_heading"]
-                      } ${"cursor-pointer"}`}
-                    onClick={() => getFolderDocuments(data.id, data)}>
-                    {text} <img src={sharedIcon} alt='' draggable='false' />
-                  </span>
-                </Tooltip>
-              </div>
-            );
-          } else {
-            <div className={styles["dataFolderRow"]}>
-              <Tooltip
-                title={text}
-                showArrow={false}
-                placement='top'
-                className='d-flex gap-1'>
-                <img
-                  src={getIconSource(getFileExtension(data.name))}
-                  alt=''
-                  width={"25px"}
-                  height={"25px"}
-                />
-
-                <span
-                  onClick={(e) => handleLinkClick(e, data)}
-                  className={styles["dataroom_table_heading"]}>
-                  {text}
-                </span>
-              </Tooltip>
-            </div>;
+      render: (text, data) => (
+        <NameCell
+          name={text}
+          isFolder={data.isFolder}
+          isShared={data.isShared}
+          onOpen={(e) =>
+            data.isFolder
+              ? getFolderDocuments(data.id, data)
+              : handleLinkClick(e, data)
           }
-        } else {
-          if (data.isFolder) {
-            return (
-              <div className={`${styles["dataFolderRow"]}`}>
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1'>
-                  <img src={folderColor} alt='' draggable='false' />
-                  <span
-                    className={`${styles["dataroom_table_heading"]
-                      } ${"cursor-pointer"}`}
-                    onClick={() => getFolderDocuments(data.id, data)}>
-                    {text}{" "}
-                  </span>
-                </Tooltip>
-              </div>
-            );
-          } else {
-            return (
-              <section className={styles["fileRow"]}>
-                <Tooltip
-                  title={text}
-                  showArrow={false}
-                  placement='top'
-                  className='d-flex gap-1 align-items-center'>
-                  <img
-                    src={getIconSource(getFileExtension(data.name))}
-                    alt=''
-                    width={"25px"}
-                    height={"25px"}
-                  />
-                  <span
-                    onClick={(e) => handleLinkClick(e, data)}
-                    className={styles["dataroom_table_heading"]}>
-                    {text}
-                  </span>
-                </Tooltip>
-              </section>
-            );
-          }
-        }
-      },
+        />
+      ),
     },
     {
       title: t("Owner"),
@@ -2661,57 +2299,40 @@ const DataRoom = () => {
    */
   const shareWithmeColoumns = [
     {
-      title: t("Name"),
+      title: (
+        <span className='d-flex gap-2'>
+          {t("Name")}{" "}
+          <img
+            src={
+              sorterFor(SHARED_SORT_BY.NAME) === "descend"
+                ? DescendIcon
+                : AscendIcon
+            }
+            alt=''
+          />
+        </span>
+      ),
+      onHeaderCell: () => ({
+        onClick: () => {
+          handeClickSortingFunc(SHARED_SORT_BY.NAME);
+        },
+      }),
       dataIndex: "name",
       key: "name",
       align: "start",
       width: 220,
-      render: (text, record) => {
-        let ext = record.name.split(".").pop();
-
-        if (record.isFolder) {
-          return (
-            <div className={`${styles["dataFolderRow"]}`}>
-              <Tooltip
-                className='d-flex gap-1 '
-                placement='top'
-                title={text}
-                showArrow={false}>
-                <img src={folderColor} alt='' draggable='false' />
-                <span
-                  className={styles["dataroom_table_heading"]}
-                  onClick={() => getFolderDocuments(record.id, record)}>
-                  {text}
-                </span>
-                <img src={sharedIcon} alt='' draggable='false' />
-              </Tooltip>
-            </div>
-          );
-        } else {
-          return (
-            <div className={`${styles["dataFolderRow"]}`}>
-              <Tooltip
-                className='d-flex gap-1 '
-                placement='top'
-                title={text}
-                showArrow={false}>
-                <img
-                  src={getIconSource(getFileExtension(record.name))}
-                  alt=''
-                  width={"25px"}
-                  height={"25px"}
-                />
-                <span
-                  className={styles["dataroom_table_heading"]}
-                  onClick={(e) => handleLinkClick(e, record)}>
-                  {record.name}
-                </span>
-                <img src={sharedIcon} alt='' draggable='false' />
-              </Tooltip>
-            </div>
-          );
-        }
-      },
+      render: (text, record) => (
+        <NameCell
+          name={record.name}
+          isFolder={record.isFolder}
+          isShared={true}
+          onOpen={(e) =>
+            record.isFolder
+              ? getFolderDocuments(record.id, record)
+              : handleLinkClick(e, record)
+          }
+        />
+      ),
     },
     {
       title: t("Shared-by"),
@@ -2742,7 +2363,7 @@ const DataRoom = () => {
       align: "center",
       onHeaderCell: () => ({
         onClick: () => {
-          handeClickSortingFunc(2, 2);
+          handeClickSortingFunc(SHARED_SORT_BY.SHARED_DATE);
         },
       }),
       render: (text, record) => {
@@ -3573,8 +3194,8 @@ const DataRoom = () => {
               t,
               2,
               sRowsData,
-              1,
-              true,
+              getActiveSort().sortBy,
+              getActiveSort().isDescending,
             ),
           );
         } else {
@@ -3584,8 +3205,8 @@ const DataRoom = () => {
               currentView,
               t,
               Number(sRowsData),
-              Number(sortValue),
-              isAscending,
+              getActiveSort(currentView).sortBy,
+              getActiveSort(currentView).isDescending,
             ),
           );
         }
@@ -3712,8 +3333,8 @@ const DataRoom = () => {
           t,
           2,
           sRowsData, // already loaded rows
-          1,
-          true,
+          getActiveSort().sortBy,
+          getActiveSort().isDescending,
         ),
       );
     } else {
@@ -3724,8 +3345,8 @@ const DataRoom = () => {
           currentView,
           t,
           Number(sRowsData),
-          1,
-          isAscending,
+          getActiveSort(currentView).sortBy,
+          getActiveSort(currentView).isDescending,
         ),
       );
     }
@@ -3886,7 +3507,7 @@ const DataRoom = () => {
                   {/* ── Search bar ────────────────────────────────────────────── */}
                   <Col lg={8} md={8} sm={12} className='d-flex gap-3 justify-content-between align-items-center'>
                     {/* Search input and its popups: 80% wide, pushed to the right next to the view buttons */}
-                    <div className="w-100" style={{ maxWidth: "80%", marginLeft: "auto" }}>
+                    <div className={styles["search_bar_container"]}>
                       <SearchBarComponent {...search} />
                     </div>
                     <span className={styles["lsit_grid_buttons"]}>
@@ -4229,6 +3850,8 @@ const DataRoom = () => {
                                 gridbtnactive ? (
                                 <>
                                   <GridViewDataRoom
+                                    sort={sort}
+                                    onSort={applySort}
                                     data={getAllData}
                                     sRowsData={sRowsData}
                                     totalRecords={totalRecords}
@@ -4333,6 +3956,8 @@ const DataRoom = () => {
                                         style={{ overflowX: "hidden" }}
                                         endMessage=''>
                                         <GridViewDataRoom
+                                          sort={sort}
+                                          onSort={applySort}
                                           data={getAllData}
                                           optionsforFolder={optionsforFolder(t)}
                                           optionsforFile={optionsforFile(t)}
@@ -4460,6 +4085,8 @@ const DataRoom = () => {
                                       )
                                     }>
                                     <GridViewDataRoom
+                                      sort={sort}
+                                      onSort={applySort}
                                       data={getAllData}
                                       sRowsData={sRowsData}
                                       totalRecords={totalRecords}
