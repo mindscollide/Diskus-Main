@@ -29,6 +29,8 @@ import {
   buildSearchPayload,
   getDateRange,
   getTypeFlags,
+  ALL_TYPE_FLAGS,
+  ANY_TYPE_OPTION,
 } from "./searchPayload";
 import { getSearchColumns } from "./searchColumns";
 import {
@@ -39,6 +41,7 @@ import {
 import SearchResultsFilters from "./SearchResultsFilters";
 import SearchResultsList from "./SearchResultsList";
 import CustomDateRangeModal from "./CustomDateRangeModal";
+import { OptionsDocument } from "./option";
 import useSearchRealtime from "./useSearchRealtime";
 
 const SearchComponent = ({
@@ -305,7 +308,6 @@ const SearchComponent = ({
       setSearchDataFields({ ...searchDataFields, ...typeFlags });
       const data = buildSearchPayload(searchDataFields, ids, {
         ...typeFlags,
-        UserIDToSearch: parseInt(userID),
       });
       dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     }
@@ -321,8 +323,11 @@ const SearchComponent = ({
     });
     const data = buildSearchPayload(searchDataFields, ids, {
       StatusID: parseInt(event.value),
-      UserIDToSearch: 0,
-      isOwnedByMe: Number(event.value),
+      // a chosen "People" filter keeps its own values
+      ...(!searchResultsFields?.People?.value && {
+        UserIDToSearch: 0,
+        isOwnedByMe: Number(event.value),
+      }),
     });
     dispatch(searchDocumentsAndFoldersApi(navigate, t, data));
     await dispatch(dataBehaviour(false));
@@ -331,12 +336,20 @@ const SearchComponent = ({
   // "People" dropdown: 1 = anyone, 2 = owned by me, 3 = not owned by me,
   // any other value is the id of a specific user
   const handleChangeStatus = async (event) => {
-    setSearchResultFields((prevState) => ({ ...prevState, People: event }));
+    const anyType = OptionsDocument(t).find(
+      (option) => option.value === ANY_TYPE_OPTION,
+    );
+    setSearchResultFields((prevState) => ({
+      ...prevState,
+      People: event,
+      Type: event.value === 1 && prevState.Type?.value ? anyType : prevState.Type,
+    }));
     if ([1, 2, 3].includes(event.value)) {
       const people = {
         isOwnedByMe: event.value,
         isSpecificUser: false,
         UserIDToSearch: 0,
+        ...(event.value === 1 && ALL_TYPE_FLAGS),
       };
       setSearchDataFields({ ...searchDataFields, ...people });
       const data = buildSearchPayload(searchDataFields, ids, people);

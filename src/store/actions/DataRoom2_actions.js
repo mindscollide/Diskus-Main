@@ -61,7 +61,8 @@ const getFilesandFolderDetailsApi = (navigate, t, Data, setDetailView) => {
           ) {
             dispatch(
               getFileandFolderDetail_Success(
-                response.data.responseResult.data,
+                // requestedItem { ID, isFolder }: which item the panel shows
+                { ...response.data.responseResult.data, requestedItem: Data },
                 ""
               )
             );

@@ -38,6 +38,10 @@ const TYPE_OPTION_FLAGS = {
 // Returns the flags for a "Type" option, or undefined for an unknown option.
 export const getTypeFlags = (optionValue) => TYPE_OPTION_FLAGS[optionValue];
 
+// "Anyone" (People) searches every file type
+export const ANY_TYPE_OPTION = 1;
+export const ALL_TYPE_FLAGS = TYPE_OPTION_FLAGS[ANY_TYPE_OPTION];
+
 // Search follows the "All" tab: newest first by default
 const { sortBy, isDescending } = getDefaultSort(3);
 export const SEARCH_DEFAULT_SORT = { SortBy: sortBy, isDescending };

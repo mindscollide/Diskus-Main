@@ -15,6 +15,8 @@ import {
   buildSearchPayload,
   getRawDateRange,
   getTypeFlags,
+  ALL_TYPE_FLAGS,
+  ANY_TYPE_OPTION,
   SEARCH_DEFAULT_SORT,
 } from "./searchPayload";
 import FileTypePopup from "./FileTypePopup";
@@ -177,13 +179,21 @@ const SearchBarComponent = ({
   // Search modal Owner handle Change Function
   // (1 = anyone, 2 = owned by me, 3 = not owned by me, else a specific user)
   const handleChangeStatus = (event) => {
-    setSearchResultFields((prevState) => ({ ...prevState, People: event }));
+    const anyType = OptionsDocument(t).find(
+      (option) => option.value === ANY_TYPE_OPTION,
+    );
+    setSearchResultFields((prevState) => ({
+      ...prevState,
+      People: event,
+      Type: event.value === 1 && prevState.Type?.value ? anyType : prevState.Type,
+    }));
     const isFixedOption = [1, 2, 3].includes(event.value);
     setSearchDataFields({
       ...searchDataFields,
       isOwnedByMe: isFixedOption ? event.value : 3,
-      isSpecificUser: false,
+      isSpecificUser: !isFixedOption,
       UserIDToSearch: isFixedOption ? 0 : parseInt(event.value),
+      ...(event.value === 1 && ALL_TYPE_FLAGS),
     });
   };
 
@@ -197,7 +207,10 @@ const SearchBarComponent = ({
     setSearchDataFields({
       ...searchDataFields,
       StatusID: parseInt(event.value),
-      isOwnedByMe: event.value === 2 ? 3 : 1,
+      // a chosen "People" filter keeps its own value
+      ...(!searchResultsFields?.People?.value && {
+        isOwnedByMe: event.value === 2 ? 3 : 1,
+      }),
     });
   };
   // "file name" input of the options box

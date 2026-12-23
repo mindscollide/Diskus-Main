@@ -5614,7 +5614,11 @@ const Dashboard = () => {
                 });
               }
               setNotificationID(id);
-              dispatch(folderRemoveMQTT(data?.payload?.fileID));
+              dispatch(
+                folderRemoveMQTT(
+                  data?.payload?.folderID ?? data?.payload?.fileID,
+                ),
+              );
             } catch (error) {
               console.error("src/container/dashboard/Dashboard.js:", error);
             }

@@ -117,10 +117,13 @@ import {
   FileisExist,
   uploadDocumentsApi,
   fileSharedMQTT,
+  folderRemoveMQTT,
+  fileRemoveMQTT,
   folderSharedMQTT,
   getDocumentsAndFolderApi,
   getDocumentsAndFolderApiScrollbehaviour,
   getFolderDocumentsApi,
+  showFileDetailsModal,
   getRecentDocumentsApi,
   getSharedFileUsersApi,
   getSharedFolderUsersApi,
@@ -1031,6 +1034,48 @@ const DataRoom = () => {
       } catch (error) {
         console.error("src/container/DataRoom/DataRoom.js:", error);
       }
+    }
+  }, [DataRoomReducer.FolderRemoveMQTT]);
+
+  // ─── MQTT: access removed / item deleted ──────────────────────────────────
+  // Close the details of an item the user may no longer see. Declared after the
+  // list effects above: it also clears the messages, so that removing the same
+  // item again (shared once more in between) is noticed.
+  const shownDetails = useSelector(
+    (state) =>
+      state.DataRoomFileAndFoldersDetailsReducer.DatafileandFolderDetails
+        ?.requestedItem,
+  );
+  const closeDetailsOf = (id, isFolder) => {
+    const isRemoved = (itemId, itemIsFolder) =>
+      Number(itemId) === Number(id) && Boolean(itemIsFolder) === isFolder;
+
+    // details side panel
+    if (detailView && isRemoved(shownDetails?.ID, shownDetails?.isFolder)) {
+      setDetailView(false);
+    }
+    // analytics popup
+    if (
+      isRemoved(
+        fileDataforAnalyticsCount?.id,
+        fileDataforAnalyticsCount?.isFolder,
+      )
+    ) {
+      dispatch(showFileDetailsModal(false));
+    }
+  };
+
+  useEffect(() => {
+    if (DataRoomReducer.FileRemoveMQTT) {
+      closeDetailsOf(DataRoomReducer.FileRemoveMQTT, false);
+      dispatch(fileRemoveMQTT(null));
+    }
+  }, [DataRoomReducer.FileRemoveMQTT]);
+
+  useEffect(() => {
+    if (DataRoomReducer.FolderRemoveMQTT) {
+      closeDetailsOf(DataRoomReducer.FolderRemoveMQTT, true);
+      dispatch(folderRemoveMQTT(null));
     }
   }, [DataRoomReducer.FolderRemoveMQTT]);
 
